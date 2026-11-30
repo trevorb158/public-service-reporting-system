@@ -1,0 +1,55 @@
+# Java and Maven build output
+target/
+*.class
+*.jar
+*.war
+
+# Angular and npm generated files
+node_modules/
+dist/
+.angular/
+coverage/
+.npm/
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+.npmrc
+secrets/
+*.pem
+*.key
+*.p12
+*.jks
+
+# Spring Boot local-only configuration
+**/application-local.properties
+**/application-local.yml
+**/application-local.yaml
+**/application-local-*.properties
+**/application-local-*.yml
+**/application-local-*.yaml
+
+# Local uploads, logs, and temporary files
+uploads/
+**/uploads/
+storage/
+*.log
+*.tmp
+*.bak
+
+# IDE and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local Codex/agent settings and mounted metadata
+/.agents/
+/.aws/
+/.codex/
+
+# Supplied and obsolete Word documents stay outside the source repository
+/RequirementsSpecification.docx
+/Peer_Tutoring_Session_Proposal.docx
+/Public_Service_Challenge_Reporting_Proposal.docx
