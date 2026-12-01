@@ -306,15 +306,11 @@ For every issue, ask Copilot for a small change only. Before accepting its diff,
 
 ## 15. Repository and publication plan
 
-GitHub repository: **`public-service-reporting-system`**, renamed from `trevorb158/social-media-scheduler`. The local project folder is `~/Projects/public-service-reporting-system`. This is a student prototype, not an official government service.
+GitHub repository: public-service-reporting-system. The local folder is ~/Projects/public-service-reporting-system. This is a student prototype, not an official government service.
 
-Before the first push:
+The initial documentation commit has been pushed. The backend starter and cleanup edits are local and remain uncommitted until Trevor reviews and verifies them. Before any future push, inspect the staged file list and ensure it contains no passwords, local config, uploads, database dumps, SRS attachments, or personal report data.
 
-1. Rename the GitHub remote repository using the GitHub CLI command in `docs/REPOSITORY_SETUP.md`.
-2. Initialize the local source repository only after confirming the `.git` directory state; the earlier Terminal output said this folder was not a Git repository.
-3. Add the renamed HTTPS origin, inspect `git status`, and stage only intended source/Markdown files.
-4. Do not commit SRS files, obsolete proposals, uploads, `.env`, local application config, database dumps, keys, or personal data.
-5. Trevor runs all Git commands and reviews before every commit/push. Never put a token, password, private key, or one-time code in chat or Copilot prompts.
+Trevor runs all Git commands. Never put tokens, passwords, private keys, or one-time codes in chat or Copilot prompts.
 
 ## 16. Definition of done
 

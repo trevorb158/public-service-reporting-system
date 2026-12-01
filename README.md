@@ -6,7 +6,7 @@ This is an educational prototype, not an official government service.
 
 ## Project status
 
-Planning and repository preparation. The application is not implemented yet. Read [the project blueprint](PROJECT_BLUEPRINT.md) for scope, requirements, architecture, risks, and the six-week plan. Read [Copilot instructions](.github/copilot-instructions.md) before using Copilot in this repository.
+Backend starter and local database migration are present; the resident and authority workflows are not implemented yet. Read [the project blueprint](PROJECT_BLUEPRINT.md) for scope, requirements, architecture, risks, and the six-week plan. Read [Copilot instructions](.github/copilot-instructions.md) before using Copilot in this repository.
 
 ## Proposed V1
 
@@ -24,4 +24,4 @@ Java 21, Spring Boot 3, Spring Security, Spring Data JPA, MySQL, Flyway, Angular
 
 ## Local setup
 
-Setup steps will be added as each milestone is completed and verified. Do not put database passwords, API keys, tokens, or private keys in this repository. See [repository setup](docs/REPOSITORY_SETUP.md) for the proposed GitHub rename and first-push review steps.
+See QUICKSTART.md for local setup steps. The backend quickstart currently skips automated tests. Do not put database passwords, API keys, tokens, or private keys in this repository. See [repository setup](docs/REPOSITORY_SETUP.md) for the current local Git status and safe next-push checklist.

@@ -53,6 +53,8 @@ You are helping a student learn while building the **Public Service Reporting Sy
 - No external API is required for V1. The app's own Spring Boot JSON REST API is the API used by Angular.
 - Verify changeable framework/API behavior in official documentation when implementing it; do not invent endpoints or copy unverified package functions.
 - Use Flyway migrations for schema changes. Never rely on destructive schema recreation or manual database edits as the only setup path.
+- Before changing an applied versioned migration, explain the checksum and data implications. Never run database reset, drop, repair, or migration commands without the student's explicit approval; if a local reset is approved, give the student the commands and wait for them to run them.
+- Do not add fake password hashes or real-looking government contact details to seed data. Label demo authorities clearly and keep them disconnected from real agencies.
 - Keep uploaded files outside source control. Do not store image binary data in Git or return database internals.
 
 ## Verification and handoff
@@ -62,3 +64,5 @@ You are helping a student learn while building the **Public Service Reporting Sy
 - Do not run Git commands, stage files, commit, push, rename repositories, or change GitHub settings. The student runs Git/GitHub commands and reviews each action.
 - Do not claim work is complete until the student verifies the checkpoint.
 - Suggest updating `/docs/PROGRESS.md` only after the student confirms the checkpoint; do not mark items complete based on code generation alone.
+- After the student confirms a task works, update `/docs/PROGRESS.md`: append a dated work-log entry naming the task, changed files, checkpoint/result, and any remaining issue; check off only the verified item. Do not record secrets or real resident data.
+- Keep the README and project blueprint consistent when the student approves a scope or architecture change. Tell the student which documentation files you updated and why.

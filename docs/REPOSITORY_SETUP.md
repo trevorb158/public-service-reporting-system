@@ -1,40 +1,21 @@
 # Repository Setup
 
-The GitHub repository has been renamed to `trevorb158/public-service-reporting-system` from `trevorb158/social-media-scheduler`. The local project folder is `/home/trevor/Projects/public-service-reporting-system`. Trevor runs the commands below; do not paste credentials or one-time codes into chat.
+The GitHub repository is trevorb158/public-service-reporting-system. The local project folder is /home/trevor/Projects/public-service-reporting-system.
 
-## 1. Confirm the GitHub repository name
+## Completed
 
-In Terminal, run:
+- Local Git repository initialized on main.
+- HTTPS origin points to the renamed GitHub repository.
+- Initial project-document commit was pushed.
+- Git author identity is configured for this repository using a GitHub noreply address.
 
-```bash
-gh repo view trevorb158/public-service-reporting-system --json name,url
-```
+## Current working tree
 
-This read-only command should show the new repository name and URL. You can also verify the name in the browser.
+The backend starter and its cleanup edits are local and have not been committed or pushed. Trevor runs all Git commands. Before the next push:
 
-## 2. Inspect the local folder before initialization
+1. Inspect git status --short --branch.
+2. Review the full staged file list before committing.
+3. Confirm local passwords, .env.local, uploads, database dumps, supplied Word documents, and personal report data are not staged.
+4. Commit and push only after Trevor confirms the local startup checkpoint.
 
-```bash
-cd /home/trevor/Projects/public-service-reporting-system
-git rev-parse --show-toplevel
-git status --short --branch
-ls -la .git
-```
-
-Earlier, `git status` said “not a git repository.” Check whether `.git` exists in your terminal. Share the output before initializing anything. Do not delete or reset anything.
-
-## 3. Initialize and attach the renamed remote after inspection
-
-Once the local `.git` state is understood, we will choose the next command. If it is confirmed safe to initialize, run these one at a time and check each result:
-
-```bash
-git init -b main
-git remote add origin https://github.com/trevorb158/public-service-reporting-system.git
-git status --short --branch
-```
-
-If Git reports that `origin` already exists, inspect it before changing it. Do not use `git remote remove`, delete `.git`, or force push as a first response. Run these commands one at a time and check the output before moving on.
-
-## 4. Review before the first push
-
-Before staging, confirm that `git status` does not list `.env`, credentials, uploads, database dumps, supplied SRS files, or old proposal documents. Stage only the intended Markdown and source files. Trevor should review the staged file list before committing or pushing.
+Do not repeat git init or the GitHub repository rename. Never force-push or remove origin as a first troubleshooting step.
