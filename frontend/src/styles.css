@@ -1,0 +1,27 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  background: var(--canvas);
+  color: var(--ink);
+  --canvas: #F3EEE3;
+  --surface: #FFFCF6;
+  --ink: #111111;
+  --muted: #514B45;
+  --deep: #111111;
+  --accent: #D9541E;
+  --accent-strong: #A93A12;
+  --line: #E3D9CC;
+  --line-strong: #8C8072;
+  --danger: #8C3134;
+  --danger-bg: #F7E9E7;
+  --success: #24583D;
+  --success-bg: #E7F1E9;
+}
+* { box-sizing: border-box; }
+html, body { min-width: 320px; min-height: 100%; margin: 0; }
+body { min-height: 100vh; background: var(--canvas); }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

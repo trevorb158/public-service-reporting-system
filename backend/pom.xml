@@ -51,6 +51,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- H2 in-memory database for testing -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Flyway: database schema versioning and seed data -->
         <dependency>
             <groupId>org.flywaydb</groupId>
@@ -61,6 +68,13 @@
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
+        <!-- Read EXIF orientation so saved image pixels display correctly; source metadata is never retained. -->
+        <dependency>
+            <groupId>com.drewnoakes</groupId>
+            <artifactId>metadata-extractor</artifactId>
+            <version>2.21.0</version>
         </dependency>
 
         <!-- Spring Boot development tools: auto-reload on changes -->

@@ -1,6 +1,8 @@
 # P2 Backend Skeleton: Review Notes
 
-## Current state
+**Historical P2 notes:** This describes the earlier backend skeleton, not the current M3 authentication implementation. Trevor confirmed the M2 checkpoint on 2026-12-01; see [project progress](docs/PROGRESS.md) for the current status and review handoff.
+
+## State at P2
 
 Copilot created the backend files and reports that the build, Flyway migration, and health endpoint worked locally. Trevor still needs to verify the cleaned-up startup and migration checkpoint before M2 is marked complete.
 
@@ -15,7 +17,7 @@ The backend is a starter, not a finished reporting API. It currently has the Spr
 - V1__initial_schema.sql creates four application tables: resident, authority, report, and report_status_history. Flyway creates flyway_schema_history automatically.
 - pom.xml includes web, JPA, security, MySQL, Flyway, DevTools, and test dependencies.
 
-## Security behavior today
+## Security behavior at P2
 
 Spring Security currently applies its default temporary development login because there is no project-specific security configuration. The generated login is not a resident or authority account. Resident password hashing and roles are not implemented yet. The health route is also protected by default.
 

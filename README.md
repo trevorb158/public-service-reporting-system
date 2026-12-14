@@ -1,27 +1,23 @@
 # Public Service Reporting System
 
-A student prototype web application for reporting public-service challenges with a description, a human-readable landmark, and resident-confirmed coordinates. Reports are routed to seeded authority accounts inside the application, where staff can review and update status.
+A web application for residents to submit local public-service reports with a description, landmark, confirmed coordinates, and optional photo evidence. Authority staff review reports assigned to their service desk, update their status, and provide a response note. A restricted local superadmin screen manages demo desks and staff accounts.
 
-This is an educational prototype, not an official government service.
+## Current project status
 
-## Project status
+The connected Angular and Spring Boot application includes resident registration and reporting, resident report history, an authority queue with status updates, private photo upload and preview, and a limited account-administration panel. Automated verification recorded on 14 December passed 56 backend tests and an Angular production build. Trevor has since confirmed the authority photo preview in the browser. The MySQL V4 migration, superadmin screen, broader cross-account security checks, mobile review, and a fresh local setup rehearsal still need explicit verification. See the [progress log](docs/PROGRESS.md), [teacher progress report](docs/TEACHER_PROGRESS_REPORT.md), and [project blueprint](PROJECT_BLUEPRINT.md) for detail.
 
-Backend starter and local database migration are present; the resident and authority workflows are not implemented yet. Read [the project blueprint](PROJECT_BLUEPRINT.md) for scope, requirements, architecture, risks, and the six-week plan. Read [Copilot instructions](.github/copilot-instructions.md) before using Copilot in this repository.
+## V1 scope
 
-## Proposed V1
+- Resident accounts submit service reports with a category, description, free-text landmark, and confirmed coordinates.
+- A single optional JPEG or PNG photo up to 5 MiB can be attached. The backend normalizes orientation and removes embedded metadata before storing it outside the repository.
+- Authority staff review only reports assigned to their service desk, including authorized photo previews, and update report status with a note.
+- A local superadmin can list demo service desks and provision staff accounts. This role cannot access reports or photos.
+- Reports route to in-app demo desks. Official agency connections, public maps, reverse geocoding, and notifications are outside the current implementation.
 
-- Pilot area: Arusha City Council (awaiting confirmation).
-- Categories: roads, water, and electricity (confirm the demo mapping).
-- Resident report submission with free-text place description and coordinates.
-- Optional photo evidence with explicit consent and privacy handling.
-- Separate resident and authority staff accounts with role-based access.
-- Authority-specific dashboards and status tracking inside this app.
-- No real agency, email, SMS, map, or reverse-geocoding integration in V1.
+## Technology
 
-## Planned stack
+Java 21, Spring Boot 3, Spring Security, Spring Data JPA, MySQL, Flyway, Angular, browser geolocation, and Maven.
 
-Java 21, Spring Boot 3, Spring Security, Spring Data JPA, MySQL, Flyway, Angular, browser geolocation, Maven, and Postman.
+## Run locally
 
-## Local setup
-
-See QUICKSTART.md for local setup steps. The backend quickstart currently skips automated tests. Do not put database passwords, API keys, tokens, or private keys in this repository. See [repository setup](docs/REPOSITORY_SETUP.md) for the current local Git status and safe next-push checklist.
+Follow the [quickstart](QUICKSTART.md), then use the [local demo runbook](docs/LOCAL_DEMO_RUNBOOK.md). Keep database passwords and account credentials in ignored local configuration; never commit them. Read [Copilot instructions](.github/copilot-instructions.md) before asking Copilot to change the code.

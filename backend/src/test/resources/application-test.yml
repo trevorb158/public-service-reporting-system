@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: public-service-reporting
+
+  # Use H2 in-memory database for tests
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  # JPA / Hibernate configuration
+  jpa:
+    hibernate:
+      # Create and drop schema for each test
+      ddl-auto: create-drop
+    show-sql: false
+    database-platform: org.hibernate.dialect.H2Dialect
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+
+  # Flyway disabled for tests (Hibernate will create schema)
+  flyway:
+    enabled: false
+
+# Logging configuration
+logging:
+  level:
+    root: INFO
+    com.psr: DEBUG
+    org.springframework.security: INFO

@@ -1,7 +1,7 @@
 # Public Service Reporting System
 
 **Working project blueprint**  
-**Updated:** 30 November 2026  
+**Updated:** 7 December 2026
 **Pilot area:** Arusha City Council, proposed and awaiting final confirmation  
 **Target:** finish within six weeks of 30 November 2026 (by 11 January 2027 at the latest)
 
@@ -13,7 +13,7 @@ Residents report problems with public services—such as road damage, water-serv
 
 The first release is a local, demonstrable web application for one Arusha area. It uses sample authority accounts and an agreed service-to-authority routing table. It does not connect to real TANROADS, TANESCO, water-provider, email, or SMS systems. The design should keep the report-routing rule separate from future delivery channels so those could be added later if access, approval, and time allow.
 
-The project is sized to teach Java object-oriented programming, Spring Boot REST APIs, Spring Security, relational database design, Angular, and careful handling of photos and location data. The backend API is built and tried in Postman before the Angular interface is added. The authority dashboard is the first major Angular screen.
+The project is sized to teach Java object-oriented programming, Spring Boot REST APIs, Spring Security, relational database design, Angular, and careful handling of photos and location data. Build a small connected backend/frontend slice early so Trevor can prepare a progress report and get teacher feedback. Use the frontend as the main demonstration path; use Postman when it helps inspect or isolate an API behavior. The authority dashboard and resident report flow are both part of the initial interface.
 
 ## 2. Problem, aim, and objectives
 
@@ -49,7 +49,7 @@ Build a web application that accepts public-service reports with a human-readabl
 | Photo | Support photo evidence, but allow a report without a photo if unavailable. | Recommended; supervisor confirmation requested. |
 | Geocoding | No public geocoding service in the core workflow. | Recommended for privacy and schedule. |
 | Offline location data | NBS ward data may be evaluated for an optional local ward suggestion. | Later option; not required for routing V1. |
-| Deadline | Six weeks from 30 Nov means a hard target of 11 Jan 2027. | Assumption; confirm with supervisor. This replaces the older 24 Dec date if approved. |
+| Deadline | Six weeks from 30 Nov means a hard hand-in date of 11 Jan 2027. | Trevor confirmed this as the actual date on 14 Dec 2026; it supersedes the older 24 Dec target. |
 
 ### Routing and Arusha boundary
 
@@ -63,7 +63,7 @@ Before the mapping is finalized, confirm which body should receive each demo cat
 |---|---|
 | Resident | Register/sign in, submit a report, see their own reports and status, and view authority responses on their own reports. |
 | Authority staff | Sign in to an account tied to one authority, see only reports assigned to that authority, and update report status with a note. |
-| Demo administrator | Accounts and routing data are seeded for the local demonstration. A full admin website is not part of V1. |
+| Demo administrator | A local superadmin account can manage the demo staff accounts and view service-desk assignments. It cannot view resident report content or photos. Public deployment and agency administration remain out of scope. |
 
 Authorization is enforced in the backend on every request. Hiding a link or button in Angular is not security. An authority ID from the browser must never be trusted to grant access; the server derives the authority from the signed-in account.
 
@@ -90,16 +90,17 @@ The first nine requirements retain the IDs used in the proposal so they remain t
 | FR-15 | When more than one location source is available, the system shall show the sources separately, warn when they disagree, and require the resident to confirm or manually enter the issue location. The system shall not average or silently overwrite coordinates. |
 | FR-16 | The system shall validate coordinate ranges and require latitude and longitude together. It shall reject invalid values with a clear correction message. |
 | FR-17 | The system shall create a unique report reference and record report creation and update times. |
-| FR-18 | The system shall validate photo type and size before accepting it and shall report an understandable error if the image is unsupported, too large, or cannot be saved. Proposed V1 limit: one JPEG or PNG image, up to 5 MiB; confirm with the supervisor. |
-| FR-19 | The system shall correct photo orientation before display and remove embedded metadata from the stored photo after any consented EXIF location extraction. The stored image shall not retain unneeded GPS, device, or capture metadata. |
+| FR-18 | The system shall validate photo type and size before accepting it and shall report an understandable error if the image is unsupported, too large, or cannot be saved. Trevor approved one optional JPEG or PNG image, up to 5 MiB, on 2026-12-14. |
+| FR-19 | The system shall correct photo orientation before display and remove embedded metadata from the stored image. V1 does not read photo GPS; a later GPS suggestion would require separate explicit consent and review. |
 | FR-20 | The system shall expose only the current resident's reports in the resident dashboard and only the signed-in staff member's authority reports in the authority dashboard. |
-| FR-21 | The system shall support the status flow `SUBMITTED → ACKNOWLEDGED → IN_PROGRESS → RESOLVED`. An authority may instead mark an eligible report `REJECTED` with a reason. Invalid status changes shall be refused. |
+| FR-21 | The system shall support the status flow `SUBMITTED → ACKNOWLEDGED → IN_PROGRESS → RESOLVED`. A report may instead move from `SUBMITTED` or `ACKNOWLEDGED` to `REJECTED` with a nonblank reason. `RESOLVED` and `REJECTED` are terminal. Invalid status changes shall be refused. This demo policy is provisional and needs teacher review. |
 | FR-22 | The system shall record each status change with the report, actor, old status, new status, time, and any response note. Residents may see the history for their own reports; authority staff may see history for reports assigned to their authority. |
 | FR-23 | The system shall allow authority staff to filter their dashboard by status and service category and paginate results. |
 | FR-24 | The system shall require the resident to acknowledge that the submitted description, photo, and confirmed coordinates will be shared with the assigned authority. |
 | FR-25 | If saving a photo fails, the system shall not leave a report that appears successfully submitted but has missing required data. It shall return a clear error and allow the resident to retry. |
 | FR-26 | The system shall serve photos through an authorized application route. It shall not expose upload folders as public static files. |
 | FR-27 | The system shall seed clearly marked demo service categories, pilot area, authority accounts, and routing rules so the complete workflow can be demonstrated locally. |
+| FR-28 (approved local-demo extension, 2026-12-14) | A superadmin shall be provisioned privately and may view configured demo service desks and create authority-staff accounts. The superadmin shall not read report details, status history, coordinates, or photos. |
 
 ## 6. Non-functional requirements
 
@@ -125,7 +126,7 @@ The numeric values below are proposed acceptance targets for a local student pro
 | NFR-16 Input correctness | Text and coordinate values shall be validated; UI errors shall tell the resident how to fix the input without discarding the rest of the form. |
 | NFR-17 Local operation | The core application shall run locally without third-party geocoding, maps, email, SMS, or agency APIs. Internet access is not required for ordinary report creation after dependencies are installed. |
 
-### Proposed location and photo policy
+### Location and photo policy
 
 Coordinates and names do different jobs: coordinates identify a point; a resident's landmark text explains it in familiar terms. Neither should silently replace the other.
 
@@ -138,13 +139,15 @@ Coordinates and names do different jobs: coordinates identify a point; a residen
 
 Additional privacy/metadata rules:
 
-- Ask before reading photo GPS and explain that the suggestion will be shown to the resident and may be included in the report sent to the assigned authority.
+- V1 does not read photo GPS. Any future GPS suggestion requires separate explicit consent and a product/supervisor review.
 - Ask separately before using browser geolocation. The browser permission dialog alone does not explain the app's sharing purpose.
 - Treat GPS/EXIF as user-provided evidence, not verified truth. Coordinates can be edited or spoofed. Display their source and freshness; do not promise verification.
-- After any consented EXIF extraction, normalize orientation and save a metadata-stripped image. Preserve only the confirmed incident point and minimal source/consent details needed for the report. Don't retain the full EXIF block.
-- If image orientation or EXIF handling needs a new library, explain the need and ask Trevor before adding it. Do not install a dependency as a surprise.
-- Proposed upload rule: one JPEG/PNG image, maximum 5 MiB. Confirm before implementation; a phone may produce a different format or larger file.
+- Normalize orientation to the pixel data and re-encode the image without copying the source metadata. Preserve only the confirmed incident point and minimal consent/source data needed for the report. Don't retain the full EXIF block.
+- Trevor approved `metadata-extractor` for reading orientation only on 2026-12-14.
+- Approved upload rule: one optional JPEG/PNG image, maximum 5 MiB. Larger images and unsupported formats receive clear errors.
 - Do not send incident coordinates to a public geocoder in V1. The Nominatim policy asks applications not to submit personal/confidential data and sets strict request limits. NBS publishes ward shapefiles; a local ward suggestion is a possible later improvement, not a V1 dependency.
+
+**Scope resolution (2026-12-14):** Photo GPS/EXIF suggestions are deferred. V1 reads EXIF orientation only to rotate pixels, strips embedded metadata during re-encoding, and uses only browser or manual coordinates for the confirmed incident location.
 
 ## 7. Scope boundary
 
@@ -173,12 +176,14 @@ Additional privacy/metadata rules:
 | Upload failure/size/network | Large phone photos can fail or fill disk. | Proposed 5 MiB one-image limit, validate before save, and show retryable errors. Confirm limit. |
 | Data retention for real reports | Precise coordinates/photos can identify people or homes. | Use synthetic demo data only; ask supervisor for retention/deletion policy before real use. |
 | Six-week calendar includes holidays | Available workdays may be fewer than six ordinary school weeks. | Review weekly progress; cut maybe-later work early; preserve stabilization time. |
-| Old target date | Earlier plan named 24 Dec and feature freeze 22 Dec. | Confirm that the new six-week target (11 Jan 2027) replaces it. |
+| Old target date | Earlier plan named 24 Dec and feature freeze 22 Dec. | Superseded by the confirmed 11 Jan 2027 hand-in date; set feature freeze based on remaining work. |
 | Geo datasets and package reliability | Community datasets may be stale or incomplete; coordinate matching adds GIS scope. | Keep the typed landmark/coordinate flow independent; evaluate NBS local data later. |
 
 ## 9. Data model proposal
 
 Use a small relational model. Names and final constraints are subject to the supervisor's approval.
+
+**Applied-schema note (updated 2026-12-14):** Local Flyway V1–V3 are applied; do not edit them. New V4 adds only the `system_admin` table and has not yet been applied locally. The current schema stores one `service_category` directly on each authority and photo fields on `report`, not a separate photo table. Report coordinates remain nullable in the schema although the report service requires confirmed coordinates. V3 added references, consent/location metadata, and staff history attribution. Photo and admin code compile; local MySQL migration and browser workflows remain to be checked. See `docs/PROGRESS.md` for current evidence.
 
 | Entity | Important fields | Relationships / notes |
 |---|---|---|
@@ -204,15 +209,23 @@ All application endpoints are under `/api`. Angular talks only to this API; the 
 | `GET /api/auth/me` | Signed in | Return current user role and authority summary; never return password data. |
 | `GET /api/reference/service-categories` | Signed in | Return approved categories. |
 | `GET /api/reference/service-areas` | Signed in | Return the one approved pilot area. |
-| `POST /api/reports` | Resident | Submit multipart metadata and optional photo; `201 Created`, `400` invalid input, `413` too large, `415` unsupported photo. |
-| `GET /api/reports/mine?page=0&size=10` | Resident | Paginated reports owned by current resident. |
+| `POST /api/resident/reports` | Resident | Submit a report; the report is saved before its optional photo is uploaded through the photo endpoint. |
+| `GET /api/resident/reports/mine?page=0&size=10` | Resident | Paginated reports owned by current resident. |
 | `GET /api/reports/{id}` | Owner or assigned authority | Return report detail only if authorized; `404` when absent or outside permitted scope. |
-| `GET /api/authority/reports?page=0&size=10&status=...` | Authority staff | Paginated queue scoped to the signed-in staff member's authority. |
-| `PATCH /api/authority/reports/{id}/status` | Assigned authority staff | Apply an allowed status transition with note; `409` invalid transition, `404` outside scope. |
-| `GET /api/reports/{id}/history` | Owner or assigned authority | Return permitted status history. |
-| `GET /api/reports/{id}/photo` | Owner or assigned authority | Stream photo only after server authorization; never expose public file paths. |
+| `GET /api/authority/reports?page=0&size=10&status=...&serviceCategory=...` | Authority staff | Implemented paginated queue scoped to the signed-in staff member's current authority, with optional status/category filters; live check pending. |
+| `PATCH /api/authority/reports/{publicReference}/status` | Assigned authority staff | Implemented status transition with note and staff history attribution; `409` invalid transition, `404` outside scope; live check pending. |
+| `GET /api/resident/reports/{publicReference}/history` | Resident who owns report | Implemented status-history read, scoped to the current resident; live check pending. |
+| `GET /api/authority/reports/{publicReference}/history` | Staff in assigned authority | Implemented status-history read, scoped to the staff member's current authority; live check pending. |
+| `POST /api/resident/reports/{publicReference}/photo` | Report owner | Upload one optional JPEG/PNG photo up to 5 MiB. The server validates and re-encodes pixels, corrects EXIF orientation, and removes embedded metadata. |
+| `GET /api/resident/reports/{publicReference}/photo` | Report owner | Stream photo only after server authorization; never expose public file paths. |
+| `GET /api/authority/reports/{publicReference}/photo` | Staff in assigned authority | Stream only an image attached to a report in the staff member's current authority. |
+| `GET /api/admin/authorities` | Superadmin | List configured demo service desks without report or resident information. |
+| `GET /api/admin/staff` | Superadmin | List authority staff account names and service-desk assignments. |
+| `POST /api/admin/staff` | Superadmin | Create an authority-staff account for an existing service desk. |
 
 Use DTOs instead of returning JPA entities. Validate on the server. Use a consistent JSON error format (proposed: Spring `ProblemDetail` / `application/problem+json`) with a safe message and field errors. Paginate dashboard lists; don't return all reports at once. API authentication and CSRF/CORS settings must be deliberately chosen before Angular integration.
+
+For the provisional demo contract, report status values in API requests and responses are uppercase as in FR-21; database values remain lowercase. Resident and authority response DTOs convert non-null statuses to uppercase and preserve legacy nulls. The authority slice uses the applied V3 fields. The resident create path has had a manual UI smoke check; list/history and staff flows still need end-to-end verification. Status rules remain subject to teacher review.
 
 ## 11. Architecture and repository layout
 
@@ -248,7 +261,7 @@ Frontend areas:
 - Authority dashboard, filters, report detail, photo/coordinate display, and status update.
 - Angular services call the backend; components focus on screen behavior.
 
-Development order: database and backend API first → try API flows in Postman → verify FR-09 access separation → build authority dashboard UI first → build resident submission/tracking UI → integration and demo guide.
+Development order: complete live resident report/list checks and staff setup → verify the report APIs and FR-09 access separation → use the connected frontend as the primary manual demo path → use Postman for API-level inspection or cases the UI cannot exercise → finish the dashboards and demo guide. V1–V3 are applied locally; review V4 before startup so Flyway can apply the new superadmin table.
 
 ## 12. Technology stack
 
@@ -262,25 +275,26 @@ Development order: database and backend API first → try API flows in Postman �
 | Flyway | Versioned schema and demo seed data. Never put real secrets in migrations. |
 | Angular | Resident and authority web interface. |
 | Browser Geolocation API | Optional device-location suggestion after user action/permission. |
+| metadata-extractor + Java ImageIO | Read EXIF orientation, rotate pixels, then re-encode without retaining source metadata. Do not read photo GPS. |
 | Maven, Postman, Git/GitHub | Build/dependency management, API checks, and version history. Git commands and commits are run by Trevor. |
 | Spring `RestClient` | Not needed in V1. Consider only if a later, approved official external integration is added. |
 
-No map SDK, reverse-geocoding service, email/SMS provider, or extra image-processing library is approved for V1. Explain and ask before adding a dependency. The photo/EXIF library choice is an explicit open decision.
+No map SDK, reverse-geocoding service, or email/SMS provider is approved for V1. The student approved metadata-extractor for EXIF orientation on 2026-12-14; the implementation does not read photo GPS. Explain and ask before adding unrelated dependencies.
 
 ## 13. Six-week plan and checkpoints
 
-The plan assumes work starts Monday 30 November 2026. Six calendar weeks ends Monday 11 January 2027. The holiday period reduces available workdays, so progress must be reviewed weekly and optional features cut early. The earlier 24 December target is superseded only if the supervisor confirms the new date.
+The plan assumes work starts Monday 30 November 2026. Six calendar weeks ends Monday 11 January 2027, the confirmed hand-in date Trevor provided on 14 December. This supersedes the earlier 24 December target. The holiday period reduces available workdays, so progress must be reviewed weekly and optional features cut early.
 
 | Week | Dates | Goal and user checkpoint |
 |---|---|---|
 | 1 | 30 Nov–6 Dec | Confirm pilot area, authority mapping, photo rule, and schedule; rename GitHub repo; prepare local repo; create backend skeleton, DB schema, Flyway, and safe local configuration. **Checkpoint:** explain the folder/layer structure and connect to the local database. |
 | 2 | 7–13 Dec | Implement resident/authority identities, seeded demo accounts, login, server-side role checks, reference data, and basic report API. **Checkpoint:** use Postman to show resident versus authority access. |
-| 3 | 14–20 Dec | Implement report submission, free-text place, coordinate validation/confirmation, optional local photo storage, routing rule, status/history API. **Checkpoint:** demonstrate a submitted report reaching one authority queue via Postman. |
-| 4 | 21–27 Dec | Secure every read/photo/status route; handle bad/missing/stale/discordant location sources; manual upload failure checks; complete backend API contract. **Checkpoint:** attempt cross-resident and cross-authority ID access and confirm denial. |
-| 5 | 28 Dec–3 Jan | Build Angular authority dashboard first, then resident report form and own-report tracking. **Checkpoint:** run the complete user workflow on the laptop; feature freeze planned at end of week 5. |
-| 6 | 4–10 Jan (final hand-in target 11 Jan) | Fix only important defects, run agreed verification, prepare setup guide, seed demo data, rehearse demonstration. **Checkpoint:** fresh local setup and full demo from login to resolved report. |
+| 3 | 14–20 Dec | Build the smallest useful end-to-end backend/frontend slice from available APIs and prepare a progress report. **Checkpoint:** show the teacher the connected slice, explain what works, and list what remains or needs a decision. |
+| 4 | 21–27 Dec | Apply teacher feedback and finish the backend contract: authentication/staff login, reference data, report submission/reads, location validation, routing, status/history, and server-side FR-09. Use a simple frontend plus Postman to exercise the APIs; prepare a backend walkthrough. **Checkpoint:** demonstrate the working resident-to-authority flow and cross-user/cross-authority denial. |
+| 5 | 28 Dec–3 Jan | Build out the Angular authority dashboard and resident submission/tracking screens; incorporate teacher feedback where feasible. **Checkpoint:** run the complete workflow locally; feature freeze planned at end of week 5. |
+| 6 | 4–10 Jan (final hand-in target 11 Jan) | Fix important issues, run agreed verification, prepare setup guide, seed demo data, and rehearse. **Checkpoint:** fresh local setup and a clear demo from login to resolved report. |
 
-If week 2 or week 3 slips, postpone EXIF extraction or ward auto-suggestion before postponing FR-09, report routing, the authority dashboard, or the resident status view. Never trade authorization correctness for schedule.
+If week 2 or week 3 slips, show the teacher the smallest honest working slice and list the remaining work; postpone EXIF extraction or ward auto-suggestion before postponing FR-09, report routing, the authority dashboard, or resident status view. Never trade authorization correctness for schedule. Trevor's current Week 3/4 demo checkpoints and requirement to explain the backend are also recorded in `docs/PROGRESS.md`. The confirmed hand-in date is 11 January 2027.
 
 ## 14. GitHub issues / task breakdown
 

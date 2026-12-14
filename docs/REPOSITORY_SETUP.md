@@ -11,7 +11,7 @@ The GitHub repository is trevorb158/public-service-reporting-system. The local p
 
 ## Current working tree
 
-The backend starter and its cleanup edits are local and have not been committed or pushed. Trevor runs all Git commands. Before the next push:
+The backend authentication implementation, tests, and project-document updates are local and have not been committed or pushed. The complete current working-tree state is shown by `git status --short`; Trevor runs all Git commands. Before the next push:
 
 1. Inspect git status --short --branch.
 2. Review the full staged file list before committing.

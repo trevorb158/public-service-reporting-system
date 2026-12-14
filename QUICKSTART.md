@@ -26,8 +26,8 @@ From the project root, run:
 
     bash backend/quickstart.sh
 
-The script loads the local environment file without printing the password, builds the backend, and starts Spring Boot. It does not pass the password as a MySQL command-line argument. The app will report a database connection error if MySQL is unavailable or the credentials do not work.
+The script loads the local environment file without printing the password, builds the backend, and starts Spring Boot. It does not pass the password as a MySQL command-line argument. The app will report a database connection error if MySQL is unavailable or the credentials do not work. Startup automatically runs pending Flyway migrations. V1–V3 were previously confirmed on the local database; V4 adds the local superadmin table and must be applied by normal startup before using that account. Never edit an applied migration, run `flyway repair`, or reset the database as a workaround.
 
-The current Spring Security default protects web requests. A plain unauthenticated request to /api/health may return 401; that means the security filter intercepted it. The temporary development login is shown in the local application startup log. Keep it local and do not share it.
+GET /api/health is public and returns basic status. Registration and login require CSRF tokens, and protected routes require a session. See [the backend guide](backend/README.md) for the authentication workflow and private account provisioning. See [the local demo runbook](docs/LOCAL_DEMO_RUNBOOK.md) for the resident-to-authority workflow.
 
 The quickstart skips automated tests. It does not claim that the security or report workflows are complete.

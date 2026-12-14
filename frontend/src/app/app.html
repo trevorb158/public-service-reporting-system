@@ -1,0 +1,355 @@
+<header class="topbar" [class.topbar-compact]="headerCompact()">
+  <a class="brand" href="/" aria-label="Public Service Reporting home">
+    <span class="brand-mark" aria-hidden="true">PSR</span>
+    <span>Public Service<br /><strong>Reporting System</strong></span>
+  </a>
+  @if (user(); as currentUser) {
+    <div class="account-bar">
+      <div class="account-copy"><span class="eyebrow">Signed in</span><strong>{{ currentUser.fullName || currentUser.username }}</strong></div>
+      <span class="role-chip">{{ isAdmin() ? 'System administrator' : isStaff() ? 'Authority staff' : 'Resident' }}</span>
+      <button class="button button-quiet" type="button" (click)="logout()" [disabled]="busy()">Sign out</button>
+    </div>
+  }
+</header>
+
+<main class="page-shell" [class.page-shell-wide]="isStaff()" [class.page-shell-auth]="!user()">
+  @if (errorMessage()) { <div class="notice notice-error" role="alert"><span aria-hidden="true">!</span>{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="notice notice-success" role="status"><span aria-hidden="true">✓</span>{{ successMessage() }}</div> }
+
+  @if (!user()) {
+    <section class="welcome-grid">
+      <div class="welcome-copy">
+        <span class="eyebrow">Public service reporting</span>
+        <h1>Report a local service issue</h1>
+        <p class="lead">Include where it happened, then follow updates from the assigned service desk.</p>
+      </div>
+
+      <section class="auth-card card">
+        <div class="auth-heading">
+          <span class="eyebrow">Resident account</span>
+          <h2>{{ authMode === 'login' ? 'Sign in to your account' : 'Register as a resident' }}</h2>
+          <p>{{ authMode === 'login' ? 'Open the reports connected to your account.' : 'Create an account to submit and track service reports.' }}</p>
+        </div>
+        <div class="auth-tabs" role="tablist" aria-label="Account action">
+          <button type="button" role="tab" [attr.aria-selected]="authMode === 'login'" [class.active]="authMode === 'login'" (click)="switchAuthMode('login')">Sign in</button>
+          <button type="button" role="tab" [attr.aria-selected]="authMode === 'register'" [class.active]="authMode === 'register'" (click)="switchAuthMode('register')">Register</button>
+        </div>
+        @if (authMode === 'login') {
+          <form class="form-stack" (ngSubmit)="login()">
+            <label>Phone number or staff username
+              <input name="loginUsername" [(ngModel)]="loginForm.username" autocomplete="username" required placeholder="e.g. +255712345678" />
+            </label>
+            <label>Password
+              <input name="loginPassword" [(ngModel)]="loginForm.password" type="password" autocomplete="current-password" required placeholder="Enter your password" />
+            </label>
+            <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+          </form>
+        } @else {
+          <form class="form-stack" (ngSubmit)="register()">
+            <label>Full name <span class="optional">Optional</span>
+              <input name="fullName" [(ngModel)]="registrationForm.fullName" autocomplete="name" maxlength="255" placeholder="Your name" />
+            </label>
+            <label>Phone number
+              <input name="phoneNumber" [(ngModel)]="registrationForm.phoneNumber" autocomplete="tel" required maxlength="20" placeholder="+255712345678 (digits only)" />
+            </label>
+            <label>Password
+              <input name="registrationPassword" [(ngModel)]="registrationForm.password" type="password" autocomplete="new-password" required />
+            </label>
+            <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? 'Creating account…' : 'Create account' }}</button>
+          </form>
+          <p class="form-footnote">This form creates resident accounts only. Authority staff accounts are created through a separate setup process.</p>
+        }
+      </section>
+    </section>
+  } @else {
+    <section class="workspace-heading">
+      <div>
+        <span class="eyebrow">{{ isAdmin() ? 'System administration' : isStaff() ? 'Authority workspace' : 'Resident workspace' }}</span>
+        <h1>{{ isAdmin() ? 'Account administration' : isStaff() ? 'Report desk' : 'Resident workspace' }}</h1>
+        <p>{{ isAdmin() ? 'Manage demo authority staff accounts.' : isStaff() ? 'Review reports assigned to your authority.' : 'Share a clear description and a confirmed location.' }}</p>
+      </div>
+    </section>
+
+    <nav class="workspace-nav" aria-label="Workspace sections">
+      @if (isResident()) {
+        <button type="button" [class.selected]="activeView === 'new-report'" (click)="openView('new-report')">New report</button>
+        <button type="button" [class.selected]="activeView === 'my-reports'" (click)="openView('my-reports')">My reports</button>
+      }
+      @if (isStaff()) {
+        <button type="button" [class.selected]="activeView === 'authority-queue'" (click)="openView('authority-queue')">Assigned queue</button>
+      }
+      @if (isAdmin()) { <span class="admin-nav-label">Accounts and service desks</span> }
+    </nav>
+
+    @if (isAdmin() && activeView === 'admin-panel') {
+      <section class="admin-layout">
+        <section class="card list-card admin-panel">
+          <div class="section-heading"><div><span class="eyebrow">Service desks</span><h2>Available authorities</h2></div></div>
+          @if (adminAuthorities().length === 0) { <p class="empty-state">No authority desks are configured.</p> }
+          @else {
+            <div class="admin-authorities">
+              @for (authority of adminAuthorities(); track authority.id) {
+                <div class="admin-authority-row"><strong>{{ authority.name }}</strong><span>{{ authority.serviceCategory | titlecase }}</span></div>
+              }
+            </div>
+          }
+        </section>
+        <section class="card admin-panel">
+          <span class="eyebrow">Provision accounts</span><h2>Create authority staff</h2>
+          <p class="helper-copy">Staff accounts can review reports only for the selected service desk.</p>
+          <form class="form-stack" (ngSubmit)="createStaffAccount()">
+            <label>Username<input name="staffUsername" [(ngModel)]="adminStaffForm.username" required maxlength="100" autocomplete="off" placeholder="e.g. water_officer" /></label>
+            <label>Full name<input name="staffFullName" [(ngModel)]="adminStaffForm.fullName" required maxlength="255" /></label>
+            <label>Service desk
+              <select name="staffAuthority" [(ngModel)]="adminStaffForm.authorityId" required>
+                @for (authority of adminAuthorities(); track authority.id) { <option [ngValue]="authority.id">{{ authority.name }}</option> }
+              </select>
+            </label>
+            <label>Temporary password<input name="staffPassword" [(ngModel)]="adminStaffForm.password" type="password" required autocomplete="new-password" /></label>
+            <button class="button button-primary" type="submit" [disabled]="busy() || adminAuthorities().length === 0">{{ busy() ? 'Creating…' : 'Create staff account' }}</button>
+          </form>
+        </section>
+        <section class="admin-panel admin-staff-list">
+          <div class="section-heading"><div><span class="eyebrow">Current accounts</span><h2>Authority staff</h2></div></div>
+          @if (adminStaff().length === 0) { <p class="helper-copy">No staff accounts are provisioned yet.</p> }
+          @else {
+            @for (staff of adminStaff(); track staff.id) {
+              <div class="admin-staff-row"><div><strong>{{ staff.fullName }}</strong><span>{{ staff.username }}</span></div><span>{{ staff.authorityName }}</span></div>
+            }
+          }
+        </section>
+      </section>
+    }
+
+    @if (isResident() && activeView === 'new-report') {
+      <section class="content-grid">
+        <form class="card report-form" (ngSubmit)="createReport()">
+          <div class="section-heading">
+            <div><span class="eyebrow">New report</span><h2>Describe the issue</h2></div>
+          </div>
+          <label>Service category
+            <select name="serviceCategory" [(ngModel)]="reportDraft.serviceCategory" required>
+              <option value="" disabled>Choose a service</option>
+              @for (category of categories(); track category.code) { <option [value]="category.code">{{ category.code | titlecase }}</option> }
+            </select>
+          </label>
+
+          <label>Photo evidence <span class="optional">Optional · JPEG or PNG · up to 5 MiB</span>
+            <input name="photo" type="file" accept="image/jpeg,image/png" (change)="selectPhoto($event)" [disabled]="busy()" />
+          </label>
+          @if (photoPreviewUrl()) {
+            <div class="photo-preview-wrap">
+              <img class="photo-preview" [src]="photoPreviewUrl()" alt="Preview of the selected report photo" />
+              <button class="button button-outline" type="button" (click)="clearSelectedPhoto()" [disabled]="busy()">Remove photo</button>
+            </div>
+          }
+          <label>Short title
+            <input name="title" [(ngModel)]="reportDraft.title" required maxlength="255" placeholder="e.g. Damaged road surface" />
+          </label>
+          <label>Description
+            <textarea name="description" [(ngModel)]="reportDraft.description" required rows="4" placeholder="Describe the issue and how it affects people nearby."></textarea>
+          </label>
+          <label>Landmark or place description
+            <input name="landmark" [(ngModel)]="reportDraft.landmark" required maxlength="255" placeholder="A nearby shop, school, junction, or other landmark" />
+          </label>
+
+          <div class="section-heading location-heading">
+            <div><span class="eyebrow">Location</span><h2>Mark where it happened</h2></div>
+            <span class="location-source">{{ reportDraft.locationSource === 'manual_entry' ? 'Manual entry' : 'Device location' }}</span>
+          </div>
+          <p class="helper-copy">Device location is optional. Check the coordinates and confirm the incident point before submitting.</p>
+          <button class="button button-outline location-button" type="button" (click)="useDeviceLocation()" [disabled]="busy()">Use device location</button>
+          <div class="field-row">
+            <label>Latitude
+              <input name="latitude" [(ngModel)]="reportDraft.latitude" type="number" step="any" min="-90" max="90" required placeholder="-3.3869" (ngModelChange)="coordinatesChanged()" />
+            </label>
+            <label>Longitude
+              <input name="longitude" [(ngModel)]="reportDraft.longitude" type="number" step="any" min="-180" max="180" required placeholder="36.6830" (ngModelChange)="coordinatesChanged()" />
+            </label>
+          </div>
+          @if (reportDraft.locationAccuracyM !== null) {
+            <p class="location-meta" [class.location-warning]="locationAccuracyIsCoarse()" role="status">
+              @if (locationAccuracyIsCoarse()) {
+                The device estimate is broad (about {{ locationAccuracyLabel() }}). Check or edit the coordinates before confirming.
+              } @else {
+                Device-reported accuracy: about {{ locationAccuracyLabel() }}. Confirm these coordinates mark the issue.
+              }
+            </p>
+          }
+          <label class="check-row">
+            <input name="locationConfirmed" [(ngModel)]="reportDraft.locationConfirmed" type="checkbox" required />
+            <span>I checked these coordinates and confirm they mark the incident.</span>
+          </label>
+
+          <div class="consent-box">
+            <div><strong>Sharing notice</strong><p>Your description, landmark, and confirmed coordinates will be shared with the assigned service authority.</p></div>
+          </div>
+          <label class="check-row consent-check">
+            <input name="sharingConsent" [(ngModel)]="reportDraft.sharingConsent" type="checkbox" required />
+            <span>I agree that the description, landmark and confirmed coordinates will be shared with the assigned service authority.</span>
+          </label>
+          <button class="button button-primary button-wide submit-button" type="submit" [disabled]="busy()">{{ busy() ? 'Submitting…' : 'Submit report' }}</button>
+          <p class="form-footnote">Photos are reprocessed to remove embedded camera and location metadata before storage.</p>
+        </form>
+
+        <aside class="side-column">
+          <section class="card info-card">
+            <span class="eyebrow">What happens next</span>
+            <div class="timeline-item"><div><strong>A reference is created</strong><p>Use it to identify the report in your account.</p></div></div>
+            <div class="timeline-item"><div><strong>A service desk is assigned</strong><p>The selected service category determines the destination.</p></div></div>
+            <div class="timeline-item"><div><strong>Updates appear here</strong><p>Check your report after a staff member changes its status.</p></div></div>
+          </section>
+          <section class="privacy-note"><p><strong>Location is only requested when you choose it.</strong> You can enter coordinates yourself instead. Check that they mark the issue before submitting.</p></section>
+        </aside>
+      </section>
+    }
+
+    @if (isResident() && activeView === 'my-reports') {
+      <section class="card list-card">
+        <div class="section-heading">
+          <div><span class="eyebrow">Resident records</span><h2>My reports</h2></div>
+          <button class="button button-outline" type="button" (click)="loadMyReports()" [disabled]="busy()">Refresh list</button>
+        </div>
+        @if (busy() && myReports().length === 0) {
+          <p class="loading-state" role="status"><span class="loading-spinner" aria-hidden="true"></span>Loading your reports…</p>
+        } @else if (myReports().length === 0) {
+          <div class="empty-state"><span class="empty-label">No records</span><h3>No reports yet</h3><p>Reports you submit will appear here.</p><button class="button button-primary" type="button" (click)="openView('new-report')">Create a report</button></div>
+        } @else {
+          <div class="report-list">
+            @for (report of myReports(); track report.publicReference) {
+              <article class="report-card">
+                <div class="report-card-top"><span class="reference">{{ report.publicReference }}</span><span class="status-pill" [attr.data-status]="report.status?.toLowerCase() || 'unknown'">{{ report.status || 'Status unavailable' }}</span></div>
+                <h3>{{ report.title }}</h3>
+                <p class="report-description">{{ report.description }}</p>
+                @if (report.hasPhoto) {
+                  <img class="report-photo" [src]="'/api/resident/reports/' + report.publicReference + '/photo'" alt="Photo attached to this report" loading="lazy" />
+                }
+                <div class="report-meta"><span>Landmark: {{ report.landmark }}</span><span>{{ report.serviceCategory | titlecase }}</span><span>{{ report.submittedAt ? (report.submittedAt | date:'medium') : 'Date unavailable' }}</span></div>
+                <button class="history-toggle" type="button" (click)="toggleHistory(report)" [attr.aria-expanded]="isHistoryExpanded(report.publicReference)">
+                  {{ isHistoryExpanded(report.publicReference) ? 'Hide status history' : 'View status history' }}
+                </button>
+                @if (isHistoryExpanded(report.publicReference)) {
+                  @if (isHistoryLoading(report.publicReference)) { <p class="helper-copy">Loading history…</p> }
+                  @else if (historyItems(report.publicReference).length === 0) { <p class="helper-copy">No status history is available.</p> }
+                  @else {
+                    <ol class="history-list">
+                      @for (entry of historyItems(report.publicReference); track $index) {
+                        <li><div><strong>{{ entry.status }}</strong><span>{{ entry.actorType.replace('_', ' ') | titlecase }}</span></div><time>{{ entry.changedAt ? (entry.changedAt | date:'medium') : 'Time unavailable' }}</time>@if (entry.note) { <p>{{ entry.note }}</p> }</li>
+                      }
+                    </ol>
+                  }
+                }
+              </article>
+            }
+          </div>
+        }
+        @if (photoRetryReference()) {
+          <div class="photo-retry" role="status">
+            <p>The report was saved. The selected photo is still available to retry.</p>
+            <button class="button button-primary" type="button" (click)="retryPhotoUpload()" [disabled]="busy()">Retry photo upload</button>
+          </div>
+        }
+      </section>
+    }
+
+    @if (isStaff() && activeView === 'authority-queue') {
+      <section class="card list-card">
+        <div class="section-heading queue-heading">
+          <div><span class="eyebrow">Staff workspace</span><h2>Assigned reports</h2><p class="helper-copy">This queue is limited to your service desk.</p></div>
+          <button class="button button-outline" type="button" (click)="loadAuthorityReports()" [disabled]="busy()">Refresh queue</button>
+        </div>
+        <div class="filter-row">
+          <label>Status
+            <select name="queueStatus" [(ngModel)]="queueFilters.status" (ngModelChange)="applyQueueFilters()" [disabled]="busy()">
+              <option value="">All statuses</option><option value="SUBMITTED">Submitted</option><option value="ACKNOWLEDGED">Acknowledged</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option><option value="REJECTED">Rejected</option>
+            </select>
+          </label>
+          <label>Service category
+            <select name="queueCategory" [(ngModel)]="queueFilters.serviceCategory" (ngModelChange)="applyQueueFilters()" [disabled]="busy()">
+              <option value="">All categories</option>
+              @for (category of categories(); track category.code) { <option [value]="category.code">{{ category.code | titlecase }}</option> }
+            </select>
+          </label>
+        </div>
+        @if (!busy()) {
+          <div class="queue-summary" aria-live="polite">
+            <p>Showing {{ queueRangeStart() }}–{{ queueRangeEnd() }} of {{ queueTotalElements }} matching reports</p>
+            @if (queueTotalPages > 0) { <p>Page {{ queuePage + 1 }} of {{ queueTotalPages }}</p> }
+          </div>
+        }
+        @if (busy() && authorityReports().length === 0) {
+          <p class="loading-state" role="status"><span class="loading-spinner" aria-hidden="true"></span>Loading assigned reports…</p>
+        } @else if (authorityReports().length === 0) {
+          <div class="empty-state"><span class="empty-label">No matches</span><h3>The queue is clear</h3><p>No reports match these filters.</p></div>
+        } @else {
+          <div class="report-list">
+            @for (report of authorityReports(); track report.publicReference) {
+              <article class="report-card authority-card" [class.authority-card-with-photo]="report.hasPhoto">
+                <div class="report-review-layout" [class.report-review-with-photo]="report.hasPhoto">
+                  @if (report.hasPhoto) {
+                    <figure class="authority-photo">
+                      <img class="report-photo" [src]="'/api/authority/reports/' + report.publicReference + '/photo'" alt="Photo evidence submitted with this report" loading="lazy" />
+                      <figcaption>Photo evidence · embedded metadata removed</figcaption>
+                    </figure>
+                  }
+                  <div class="report-details">
+                    <div class="report-card-top"><span class="reference">{{ report.publicReference }}</span><span class="status-pill" [attr.data-status]="report.status?.toLowerCase() || 'unknown'">{{ report.status || 'Status unavailable' }}</span></div>
+                    <h3>{{ report.title }}</h3>
+                    <p class="report-description">{{ report.description }}</p>
+                    <div class="report-meta"><span>Landmark: {{ report.landmark }}</span><span>{{ report.serviceCategory | titlecase }}</span><span>{{ report.submittedAt ? (report.submittedAt | date:'medium') : 'Date unavailable' }}</span></div>
+                    <p class="report-coordinates">
+                      <strong>Incident coordinates</strong>
+                      @if (report.latitude !== null && report.longitude !== null) {
+                        <span>Latitude {{ report.latitude | number:'1.4-6' }}, longitude {{ report.longitude | number:'1.4-6' }} · {{ report.locationSource === 'browser_geolocation' ? 'Device location' : report.locationSource === 'manual_entry' ? 'Manual entry' : 'Source unavailable' }}</span>
+                      } @else {
+                        <span>Coordinates were not recorded.</span>
+                      }
+                    </p>
+                    <button class="history-toggle" type="button" (click)="toggleHistory(report)" [attr.aria-expanded]="isHistoryExpanded(report.publicReference)">
+                      {{ isHistoryExpanded(report.publicReference) ? 'Hide status history' : 'View status history' }}
+                    </button>
+                    @if (isHistoryExpanded(report.publicReference)) {
+                      @if (isHistoryLoading(report.publicReference)) { <p class="helper-copy">Loading history…</p> }
+                      @else if (historyItems(report.publicReference).length === 0) { <p class="helper-copy">No status history is available.</p> }
+                      @else {
+                        <ol class="history-list">
+                          @for (entry of historyItems(report.publicReference); track $index) {
+                            <li><div><strong>{{ entry.status }}</strong><span>{{ entry.actorType.replace('_', ' ') | titlecase }}</span></div><time>{{ entry.changedAt ? (entry.changedAt | date:'medium') : 'Time unavailable' }}</time>@if (entry.note) { <p>{{ entry.note }}</p> }</li>
+                          }
+                        </ol>
+                      }
+                    }
+                    @if (statusChoices(report).length > 0) {
+                      <form class="status-form" (ngSubmit)="saveStatus(report)">
+                        <label>Move to
+                          <select [name]="'nextStatus-' + report.publicReference" [(ngModel)]="statusDrafts[report.publicReference].status">
+                            @for (choice of statusChoices(report); track choice) { <option [value]="choice">{{ choice.replace('_', ' ') | titlecase }}</option> }
+                          </select>
+                        </label>
+                        <label>Response note @if (statusDrafts[report.publicReference].status === 'REJECTED') { <span class="required-label">Required reason</span> }
+                          <input [name]="'note-' + report.publicReference" [(ngModel)]="statusDrafts[report.publicReference].note" [required]="statusDrafts[report.publicReference].status === 'REJECTED'" maxlength="2000" placeholder="Add a short update or rejection reason" />
+                        </label>
+                        <button class="button button-primary" type="submit" [disabled]="busy()">Save status</button>
+                      </form>
+                    } @else {
+                      <p class="terminal-note">This report has no further status changes available.</p>
+                    }
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+        @if (!busy() && queueTotalPages > 1) {
+          <nav class="queue-pagination" aria-label="Assigned report pages">
+            <button class="button button-outline" type="button" (click)="changeQueuePage(queuePage - 1)" [disabled]="queuePage === 0">Previous</button>
+            <span>Page {{ queuePage + 1 }} of {{ queueTotalPages }}</span>
+            <button class="button button-outline" type="button" (click)="changeQueuePage(queuePage + 1)" [disabled]="queuePage + 1 >= queueTotalPages">Next</button>
+          </nav>
+        }
+      </section>
+    }
+  }
+</main>
+
+<footer class="site-footer"><span>Public Service Reporting System</span></footer>

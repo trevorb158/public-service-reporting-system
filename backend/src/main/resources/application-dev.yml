@@ -26,11 +26,20 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: false
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 # Server configuration
 server:
   port: 8080
   servlet:
     context-path: /
+
+psr:
+  photos:
+    storage-dir: ${PSR_PHOTO_STORAGE_DIR:${user.home}/.local/share/public-service-reporting-system/photos}
 
 # Logging configuration
 logging:
