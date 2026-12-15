@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subject, takeUntil, timeout, TimeoutError } from 'rxjs';
 import {
   ApiService,
   AdminAuthority,
@@ -25,11 +26,24 @@ interface StatusDraft {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './app.html',
-  styleUrl: './app.css',
+  styleUrls: ['./app.css', './app-design.css'],
 })
 export class App implements OnInit, OnDestroy {
   readonly user = signal<AuthUser | null>(null);
   readonly busy = signal(false);
+  readonly signingOut = signal(false);
+  readonly previewIndex = signal(0);
+  readonly photoDragOver = signal(false);
+  showLoginPassword = false;
+  showRegistrationPassword = false;
+  showStaffPassword = false;
+  readonly issuePreviews = [
+    { category: 'Roads desk', title: 'Damaged road surface', location: 'Near market junction', summary: 'A damaged section of road is slowing access to the junction.', scene: 'road' },
+    { category: 'Electricity desk', title: 'Broken street transformer', location: 'Block C residential lane', summary: 'A damaged transformer needs inspection by the service desk.', scene: 'power' },
+    { category: 'Water desk', title: 'Burst water pipe', location: 'Along school access road', summary: 'Water is collecting along the road near the school entrance.', scene: 'water' },
+  ];
+  private readonly sessionEnded = new Subject<void>();
+  private signoutNoticeTimer: ReturnType<typeof setTimeout> | undefined;
   readonly headerCompact = signal(false);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
@@ -82,11 +96,55 @@ export class App implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.revokePhotoPreview();
+    this.sessionEnded.next();
+    this.sessionEnded.complete();
+    clearTimeout(this.signoutNoticeTimer);
+  }
+
+  cyclePreview(): void {
+    this.previewIndex.update((index) => (index + 1) % this.issuePreviews.length);
+  }
+
+  initials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || '').join('').toUpperCase();
+  }
+
+  staffCount(authorityId: number): number {
+    return this.adminStaff().filter((staff) => staff.authorityId === authorityId).length;
+  }
+
+  dismissSignoutNotice(): void {
+    clearTimeout(this.signoutNoticeTimer);
+    if (this.successMessage() === 'You have signed out.') this.successMessage.set('');
+  }
+
+  onPhotoDrag(event: DragEvent, over: boolean): void {
+    event.preventDefault();
+    this.photoDragOver.set(over && !this.busy());
+  }
+
+  dropPhoto(event: DragEvent, input: HTMLInputElement): void {
+    event.preventDefault();
+    this.photoDragOver.set(false);
+    if (this.busy()) return;
+    const files = event.dataTransfer?.files;
+    if (!files?.length) return;
+    if (files.length !== 1) {
+      this.clearMessages();
+      this.errorMessage.set('Choose one JPEG or PNG image.');
+      return;
+    }
+    input.value = '';
+    this.setPhoto(files[0], input);
   }
 
   selectPhoto(event: Event): void {
     const input = event.target as HTMLInputElement;
     const photo = input.files?.[0] ?? null;
+    this.setPhoto(photo, input);
+  }
+
+  private setPhoto(photo: File | null, input: HTMLInputElement): void {
     this.clearMessages();
     this.revokePhotoPreview();
     if (!photo) { this.selectedPhoto.set(null); return; }
@@ -153,10 +211,13 @@ export class App implements OnInit, OnDestroy {
   }
 
   logout(): void {
+    if (this.signingOut()) return;
     this.clearMessages();
-    this.busy.set(true);
-    this.api.logout().subscribe({
+    this.signingOut.set(true);
+    this.api.logout().pipe(timeout({ first: 15000 })).subscribe({
       next: () => {
+        this.sessionEnded.next();
+        this.signingOut.set(false);
         this.busy.set(false);
         this.user.set(null);
         this.myReports.set([]);
@@ -167,8 +228,9 @@ export class App implements OnInit, OnDestroy {
         this.photoRetryReference.set(null);
         this.clearSelectedPhoto();
         this.successMessage.set('You have signed out.');
+        this.signoutNoticeTimer = setTimeout(() => this.dismissSignoutNotice(), 5000);
       },
-      error: (error: unknown) => this.fail(error),
+      error: (error: unknown) => { this.signingOut.set(false); this.showError(error); },
     });
   }
 
@@ -195,11 +257,11 @@ export class App implements OnInit, OnDestroy {
 
   loadAdminData(): void {
     this.busy.set(true);
-    this.api.adminAuthorities().subscribe({
+    this.api.adminAuthorities().pipe(takeUntil(this.sessionEnded)).subscribe({
       next: (authorities) => {
         this.adminAuthorities.set(authorities);
         if (!this.adminStaffForm.authorityId && authorities.length) this.adminStaffForm.authorityId = authorities[0].id;
-        this.api.adminStaff().subscribe({
+        this.api.adminStaff().pipe(takeUntil(this.sessionEnded)).subscribe({
           next: (staff) => { this.adminStaff.set(staff); this.busy.set(false); },
           error: (error: unknown) => this.fail(error),
         });
@@ -209,7 +271,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   loadCategories(): void {
-    this.api.categories().subscribe({
+    this.api.categories().pipe(takeUntil(this.sessionEnded)).subscribe({
       next: (categories) => {
         this.categories.set(categories);
         if (!this.reportDraft.serviceCategory && categories.length > 0) {
@@ -274,6 +336,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   createReport(): void {
+    if (this.busy()) return;
     this.clearMessages();
     const request: CreateReportRequest = {
       serviceCategory: this.reportDraft.serviceCategory,
@@ -291,11 +354,11 @@ export class App implements OnInit, OnDestroy {
     };
 
     this.busy.set(true);
-    this.api.createReport(request).subscribe({
+    this.api.createReport(request).pipe(timeout({ first: 45000 })).subscribe({
       next: (report) => {
         const photo = this.selectedPhoto();
         if (photo) {
-          this.api.uploadReportPhoto(report.publicReference, photo).subscribe({
+          this.api.uploadReportPhoto(report.publicReference, photo).pipe(timeout({ first: 60000 })).subscribe({
             next: () => this.finishReportSubmission(report.publicReference),
             error: (error: unknown) => {
               this.busy.set(false);
@@ -308,7 +371,12 @@ export class App implements OnInit, OnDestroy {
           });
         } else this.finishReportSubmission(report.publicReference);
       },
-      error: (error: unknown) => this.fail(error),
+      error: (error: unknown) => {
+        if (error instanceof TimeoutError) {
+          this.busy.set(false);
+          this.errorMessage.set('The request timed out. Check My reports before submitting again, as the report may have been saved.');
+        } else this.fail(error);
+      },
     });
   }
 
@@ -318,7 +386,7 @@ export class App implements OnInit, OnDestroy {
     if (!reference || !photo || this.busy()) return;
     this.clearMessages();
     this.busy.set(true);
-    this.api.uploadReportPhoto(reference, photo).subscribe({
+    this.api.uploadReportPhoto(reference, photo).pipe(timeout({ first: 60000 })).subscribe({
       next: () => {
         this.photoRetryReference.set(null);
         this.finishReportSubmission(reference);
@@ -354,7 +422,7 @@ export class App implements OnInit, OnDestroy {
 
   loadMyReports(): void {
     this.busy.set(true);
-    this.api.myReports().subscribe({
+    this.api.myReports().pipe(takeUntil(this.sessionEnded), timeout({ first: 20000 })).subscribe({
       next: (page) => {
         this.myReports.set(page.content);
         this.busy.set(false);
@@ -384,7 +452,8 @@ export class App implements OnInit, OnDestroy {
 
   loadAuthorityReports(): void {
     this.busy.set(true);
-    this.api.authorityReports(this.queueFilters, this.queuePage, this.queuePageSize).subscribe({
+    this.api.authorityReports(this.queueFilters, this.queuePage, this.queuePageSize)
+      .pipe(takeUntil(this.sessionEnded), timeout({ first: 20000 })).subscribe({
       next: (page) => {
         // A status update may remove the last row on this page; step back if needed.
         if (page.totalPages > 0 && this.queuePage >= page.totalPages) {
@@ -497,6 +566,10 @@ export class App implements OnInit, OnDestroy {
   }
 
   private showError(error: unknown): void {
+    if (error instanceof TimeoutError) {
+      this.errorMessage.set('The server did not respond in time. Please try again.');
+      return;
+    }
     if (error instanceof HttpErrorResponse) {
       const body = error.error as { message?: unknown } | string | null;
       const message = typeof body === 'object' && body !== null && typeof body.message === 'string'

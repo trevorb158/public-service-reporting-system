@@ -44,6 +44,13 @@ if [ -z "$DB_PASSWORD" ]; then
 fi
 
 echo "Database password loaded (value hidden)."
+
+# Rebuilding the JAR while it is running can break class loading in that process.
+if command -v ss >/dev/null 2>&1 && [ -n "$(ss -H -ltn 'sport = :8080')" ]; then
+    echo "Port 8080 is already in use. Stop the running backend with Ctrl+C before rebuilding."
+    exit 1
+fi
+
 echo "Build output below; automated tests are not run by this quickstart."
 cd "$SCRIPT_DIR"
 if ! mvn clean package -DskipTests; then

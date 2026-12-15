@@ -1,24 +1,26 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
 :root {
   color-scheme: light;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Plus Jakarta Sans', Arial, Helvetica, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   background: var(--canvas);
   color: var(--ink);
-  --canvas: #F3EEE3;
-  --surface: #FFFCF6;
-  --ink: #111111;
-  --muted: #514B45;
-  --deep: #111111;
+  --canvas: #F5F1E8;
+  --surface: #FFFDF8;
+  --ink: #121C17;
+  --muted: #53625A;
+  --deep: #0B3B24;
   --accent: #D9541E;
-  --accent-strong: #A93A12;
-  --line: #E3D9CC;
-  --line-strong: #8C8072;
-  --danger: #8C3134;
-  --danger-bg: #F7E9E7;
-  --success: #24583D;
-  --success-bg: #E7F1E9;
+  --accent-strong: #B84314;
+  --line: #E3DDD0;
+  --line-strong: #87968B;
+  --danger: #9B2C2C;
+  --danger-bg: #FCECEB;
+  --success: #1B5E3F;
+  --success-bg: #E6F3EC;
 }
 * { box-sizing: border-box; }
 html, body { min-width: 320px; min-height: 100%; margin: 0; }

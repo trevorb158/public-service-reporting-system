@@ -1,6 +1,6 @@
 # Backend: Public Service Reporting System
 
-The local Java 21/Spring Boot API includes resident registration and session-based authentication. V1–V3 are applied locally, and backend startup/health have been confirmed. The resident registration/login and report-submission path has been tried through Angular. On 2026-12-09, Postman also confirmed resident report creation returned 201 and the signed-in resident list returned 200 with a non-empty result. This verifies one account’s create/list happy path only. The signed-in report owner received 200 from the report-history route on 2026-12-09, and a second resident received 404 when requesting that report’s history. This confirms the tested history ownership case; the second resident also received 200 with an empty own-report list. Authority queue/status workflows and cross-authority checks still need end-to-end review. The interface does not contact public agencies.
+The local Java 21/Spring Boot API includes resident and authority-staff authentication, resident reports, authority queue/status/history operations, private photo upload and reads, and a narrowly scoped local superadmin API. On 15 December, Flyway validated V1–V4 against local MySQL and reported schema version 4 up to date; Hibernate validated the mappings and Spring Boot started. A count-only query confirmed one local superadmin row; the sign-in and administration screen have not yet been verified. Trevor has manually confirmed resident report create/list and history ownership cases, authority-staff sign-in and queue access, a status change, and an authority photo preview. Cross-authority denial, authority history/filter/pagination behavior, photo retrieval/edge cases, and the superadmin live workflow remain to be checked. The interface does not contact public agencies.
 
 ## Local startup
 
@@ -10,7 +10,7 @@ Ensure Java 21, Maven, MySQL, the local database and database user are available
 bash backend/quickstart.sh
 ```
 
-Flyway automatically applies pending migrations at startup. V1–V3 have been applied to the local database. Review any newer pending migration before startup; never edit an applied migration or reset the database as a workaround. The private staff-provisioning command has not yet been confirmed against MySQL.
+Flyway automatically applies pending migrations at startup. V1–V4 have been applied to the local database and V4 was confirmed during startup on 15 December. Never edit an applied migration or reset the database as a workaround. Review any future migration before startup. The private staff-provisioning command was confirmed against MySQL on 2026-12-09.
 
 V3 passed on two isolated rehearsal schemas, including a synthetic legacy-row backfill. After the safety checks passed, normal Spring Boot startup applied V3 to the original database. Flyway validated V1–V3 and Hibernate schema validation passed; `GET /api/health` returned OK. See the [V3 backup, recovery, and rehearsal plan](../docs/V3_REHEARSAL_PLAN.md) for the migration evidence.
 
@@ -25,7 +25,7 @@ The quickstart builds without running tests. Stop the application with Ctrl+C. `
 - `GET /api/auth/me` (also `/api/auth/whoami`) returns the current identity. `POST /api/auth/logout` invalidates the session and returns 204. Obtain another CSRF cookie before a subsequent login.
 - Spring CORS allows the Angular development origin `http://localhost:4200` with credentials. Angular's automatic XSRF header is intended for same-origin requests, so use a same-origin development proxy for the simplest setup. A direct cross-origin browser cookie/CSRF flow has not been verified and needs explicit Angular integration.
 
-There are only resident and authority-staff roles. Neither registration nor login accepts a role or authority chosen by the browser. Spring method security is enabled, and the URL rules reserve `/api/resident/**` for residents and `/api/authority/**` for authority staff. The report and history routes are present; resident create/list and owner-history happy paths were tried through Postman. The resident-to-authority queue request was manually denied with 403 on 2026-12-09. FR-09 still needs cross-authority verification; staff login and workflow checks remain; photo authorization is not implemented because photo upload is not in the current slice.
+Residents and authority staff are the two report-workflow roles. A third development-only `ROLE_SUPERADMIN` is limited to account administration; it cannot access report or photo APIs. Neither registration nor login accepts a role or authority chosen by the browser. Spring method security protects `/api/resident/**`, `/api/authority/**`, and `/api/admin/**`; report services scope reads/updates using the authenticated identity. Trevor has manually confirmed resident ownership denial cases and the resident-to-authority 403. Authority staff login, queue loading, one status change, and photo display are also confirmed. Cross-authority denial, history/filter/pagination behavior, and the superadmin role boundary still need live verification.
 
 The provisional demo contract uses uppercase report statuses in API requests and responses, with lowercase database values. Resident and authority response DTOs convert non-null statuses to uppercase; a legacy null remains null. The mapping has automated coverage, but the status policy still needs teacher review and the staff flow needs live verification.
 
@@ -45,15 +45,15 @@ The resident registration/login and report-submission path has been tried throug
 
 Report creation attempts the report and initial history together in a fresh transaction. If MySQL identifies the V3 public-reference unique constraint as the cause of a duplicate, the service rolls back and tries a new reference, up to three attempts. Other database errors are not retried. Creation must not be called inside a larger transaction because each attempt commits independently. This behavior and MySQL constraint-name detection remain unverified.
 
-## Authority report slice (implemented; live check pending)
+## Authority report slice (implemented; partially verified)
 
-These endpoints require an authority-staff session and use V3's `changed_by_staff_id` history column. Staff provisioning for the roads authority was confirmed against local MySQL on 2026-12-09. Staff login and the full queue/status/history workflow still need an end-to-end check.
+These endpoints require an authority-staff session and use V3's `changed_by_staff_id` history column. Staff provisioning for the roads authority was confirmed against local MySQL on 2026-12-09. Trevor confirmed staff login, queue loading and a status change through Angular; authority history, filters, pagination and cross-authority isolation remain to be checked live.
 
 `GET /api/authority/reports?page=0&size=10` lists only reports for the signed-in staff account's current authority. Optional `status` uses an uppercase API value (for example `IN_PROGRESS`); optional `serviceCategory` filters by category. The staff ID comes from the authenticated principal, then the service reloads the account to obtain its current authority.
 
 `PATCH /api/authority/reports/{publicReference}/status` requires a CSRF header and a JSON body such as `{"status":"ACKNOWLEDGED","note":"Received for review"}`. The provisional allowed flow is `SUBMITTED → ACKNOWLEDGED → IN_PROGRESS → RESOLVED`; rejection is allowed only from `SUBMITTED` or `ACKNOWLEDGED` and requires a nonblank `note`. `RESOLVED` and `REJECTED` are terminal. The service locks and scopes the report to the staff member's current authority, stores lowercase database statuses, and saves the report and staff-attributed history in one transaction. Invalid input returns 400, an out-of-scope or missing report returns 404, and a disallowed transition returns 409. The policy and code are unverified and remain subject to teacher review.
 
-`GET /api/authority/reports/{publicReference}/history` returns history only when the report is currently assigned to the signed-in staff member's authority. It returns status, broad actor type, note, and event time, but no internal actor IDs. Both history routes are draft code and have not been verified against MySQL or real HTTP sessions.
+`GET /api/authority/reports/{publicReference}/history` returns history only when the report is currently assigned to the signed-in staff member's authority. It returns status, broad actor type, note, and event time, but no internal actor IDs. The history endpoint is implemented but has not been verified against a live staff session.
 
 ## Private development staff provisioning
 
@@ -88,7 +88,7 @@ This explicit command runs without a web server and requires the `dev` profile a
 mvn -f backend/pom.xml test
 ```
 
-The 2026-12-14 clean run passed **56 tests**, including focused image-storage checks, three role-boundary checks, and cross-role username uniqueness. Tests use test-scoped H2 in memory, Hibernate-created tables and disabled Flyway. They do **not** verify the MySQL schema, V4 migration, real servlet-cookie attributes, browser workflow, or image orientation using a camera-produced EXIF fixture.
+The 2026-12-14 clean run passed **56 tests**, including focused image-storage checks, three role-boundary checks, and cross-role username uniqueness. Tests use test-scoped H2 in memory, Hibernate-created tables and disabled Flyway. They do **not** verify MySQL migration behavior, real servlet-cookie attributes, browser workflow, or image orientation using a camera-produced EXIF fixture. Flyway did validate the live local schema through V4 on 15 December.
 
 ## Photo uploads
 
@@ -96,7 +96,7 @@ The resident may attach one JPEG or PNG up to 5 MiB. The backend decodes and re-
 
 ## Local superadmin setup
 
-Trevor approved a third role for the local demo. The superadmin can list configured service desks and create/list authority staff accounts. It cannot access resident reports, status history, coordinates, or photos. No admin account is seeded. After reviewing V4 and building the current jar, provision one privately:
+Trevor approved a third role for the local demo. The superadmin can list configured service desks and create/list authority staff accounts. It cannot access resident reports, status history, coordinates, or photos. No admin account is seeded; one locally provisioned row was confirmed by count on 15 December. V4 has been applied locally and the backend jar was rebuilt on 15 December. Do not provision a duplicate; sign in using the account credentials you chose privately.
 
 ```bash
 set +x

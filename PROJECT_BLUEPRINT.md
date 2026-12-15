@@ -183,7 +183,7 @@ Additional privacy/metadata rules:
 
 Use a small relational model. Names and final constraints are subject to the supervisor's approval.
 
-**Applied-schema note (updated 2026-12-14):** Local Flyway V1–V3 are applied; do not edit them. New V4 adds only the `system_admin` table and has not yet been applied locally. The current schema stores one `service_category` directly on each authority and photo fields on `report`, not a separate photo table. Report coordinates remain nullable in the schema although the report service requires confirmed coordinates. V3 added references, consent/location metadata, and staff history attribution. Photo and admin code compile; local MySQL migration and browser workflows remain to be checked. See `docs/PROGRESS.md` for current evidence.
+**Applied-schema note (updated 2026-12-15):** Flyway validated V1–V4 against local MySQL and reported schema version 4 up to date; Hibernate validation passed. V1–V4 are applied locally and must not be edited. V4 adds only the `system_admin` table and no account data. The current schema stores one `service_category` directly on each authority and photo fields on `report`, not a separate photo table. Report coordinates remain nullable in the schema although the report service requires confirmed coordinates. V3 added references, consent/location metadata, and staff history attribution. Superadmin provisioning and live account-administration checks remain pending. See `docs/PROGRESS.md` for current evidence.
 
 | Entity | Important fields | Relationships / notes |
 |---|---|---|
@@ -261,7 +261,7 @@ Frontend areas:
 - Authority dashboard, filters, report detail, photo/coordinate display, and status update.
 - Angular services call the backend; components focus on screen behavior.
 
-Development order: complete live resident report/list checks and staff setup → verify the report APIs and FR-09 access separation → use the connected frontend as the primary manual demo path → use Postman for API-level inspection or cases the UI cannot exercise → finish the dashboards and demo guide. V1–V3 are applied locally; review V4 before startup so Flyway can apply the new superadmin table.
+Development order: complete live resident report/list checks and staff setup → verify the report APIs and FR-09 access separation → use the connected frontend as the primary manual demo path → use Postman for API-level inspection or cases the UI cannot exercise → finish the dashboards and demo guide. V1–V4 are applied locally; review any future migration before startup.
 
 ## 12. Technology stack
 

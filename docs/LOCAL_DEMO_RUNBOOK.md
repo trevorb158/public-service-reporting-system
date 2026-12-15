@@ -9,7 +9,7 @@ This guide follows the main resident-to-authority workflow in the local app. Use
 3. In a second terminal, run `cd frontend && npm start` from the project root.
 4. Open `http://localhost:4200`. The backend health endpoint is `http://localhost:8080/api/health`.
 
-The local credentials and superadmin provisioning steps are in [backend/README.md](../backend/README.md). Provision a superadmin only after backend startup has successfully applied V4. If a superadmin already exists, do not provision another account just for the demonstration.
+The local credentials and superadmin provisioning steps are in [backend/README.md](../backend/README.md). V4 is confirmed applied to the current local MySQL database and one superadmin row exists. Use that account; do not create an extra account for the demonstration.
 
 ## 2. Resident demonstration
 
@@ -36,6 +36,6 @@ Sign in with the local superadmin and open **Account administration**. The panel
 ## Verification record and limits
 
 - On 14 December, Trevor confirmed in the browser that an authority queue displayed an uploaded photo preview and the metadata-removal notice. Earlier browser screenshots showed authority sign-in, the assigned queue, and a status change.
-- The backend suite passed 56 tests and Angular production build passed before the latest photo-width adjustment. H2 tests do not verify Flyway or MySQL V4.
-- This is not yet a fresh-install rehearsal. Superadmin sign-in, the admin panel, resident photo reads, upload retry and invalid-file handling, camera EXIF fixtures, mobile layout, and cross-authority denial still require their own checks.
+- The backend suite passed 56 tests; the Angular production build passed after the login background adjustment. On 15 December, Flyway validated four migrations against MySQL and reported schema version 4 up to date; Hibernate validation passed and the health endpoint returned OK. The H2 tests themselves do not verify Flyway or MySQL.
+- This is not yet a fresh-install rehearsal. Superadmin sign-in/admin panel, resident photo reads, upload retry and invalid-file handling, camera EXIF fixtures, mobile layout, and cross-authority denial still require their own checks.
 - Do not present an unverified check as demonstrated. Do not use real resident identities, photos, or credentials in a classroom demo.

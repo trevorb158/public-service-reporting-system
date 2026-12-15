@@ -1,27 +1,69 @@
+@if (user(); as currentUser) {
 <header class="topbar" [class.topbar-compact]="headerCompact()">
   <a class="brand" href="/" aria-label="Public Service Reporting home">
     <span class="brand-mark" aria-hidden="true">PSR</span>
     <span>Public Service<br /><strong>Reporting System</strong></span>
   </a>
-  @if (user(); as currentUser) {
     <div class="account-bar">
-      <div class="account-copy"><span class="eyebrow">Signed in</span><strong>{{ currentUser.fullName || currentUser.username }}</strong></div>
-      <span class="role-chip">{{ isAdmin() ? 'System administrator' : isStaff() ? 'Authority staff' : 'Resident' }}</span>
-      <button class="button button-quiet" type="button" (click)="logout()" [disabled]="busy()">Sign out</button>
+      <div class="account-identity">
+        <span class="avatar" aria-hidden="true">{{ initials(currentUser.fullName || currentUser.username) }}</span>
+        <div class="account-copy"><strong>{{ currentUser.fullName || currentUser.username }}</strong><span class="role-chip">{{ isAdmin() ? 'System administrator' : isStaff() ? 'Authority staff' : 'Resident' }}</span></div>
+      </div>
+      <button class="button button-quiet" type="button" (click)="logout()" [disabled]="signingOut()">{{ signingOut() ? 'Signing out…' : 'Sign out' }}</button>
     </div>
-  }
 </header>
+}
 
 <main class="page-shell" [class.page-shell-wide]="isStaff()" [class.page-shell-auth]="!user()">
   @if (errorMessage()) { <div class="notice notice-error" role="alert"><span aria-hidden="true">!</span>{{ errorMessage() }}</div> }
-  @if (successMessage()) { <div class="notice notice-success" role="status"><span aria-hidden="true">✓</span>{{ successMessage() }}</div> }
+  @if (successMessage() && successMessage() !== 'You have signed out.') { <div class="notice notice-success" role="status"><span aria-hidden="true">✓</span>{{ successMessage() }}</div> }
 
   @if (!user()) {
     <section class="welcome-grid">
       <div class="welcome-copy">
+        <div class="auth-brand"><span class="brand-mark" aria-hidden="true">PSR</span><span>Public Service<br /><strong>Reporting System</strong></span></div>
         <span class="eyebrow">Public service reporting</span>
-        <h1>Report a local service issue</h1>
+        <h1>Report a local service <em>issue</em></h1>
         <p class="lead">Include where it happened, then follow updates from the assigned service desk.</p>
+        @for (preview of issuePreviews; track preview.scene; let index = $index) {
+          @if (previewIndex() === index) {
+            <article class="issue-preview">
+              <svg class="preview-scene" viewBox="0 0 440 150" role="img" [attr.aria-label]="preview.category + ' illustration'">
+                <rect width="440" height="150" fill="#173c34" />
+                <circle cx="354" cy="29" r="17" fill="#e7b575" />
+                <path d="M0 88 L66 60 126 82 195 53 260 78 330 52 440 83 V150 H0Z" fill="#31584b" />
+                <path d="M0 106 Q105 88 220 105 T440 94 V150 H0Z" fill="#49705a" />
+                @switch (preview.scene) {
+                  @case ('road') {
+                    <path d="M180 87 L252 87 365 150 H65Z" fill="#34423e" />
+                    <path d="M215 95 L214 104 M211 112 L207 124 M202 135 L198 150" stroke="#d4bb8c" stroke-width="3" />
+                    <path d="M153 119 l18 -5 18 5 -7 9 -21 3 -13 -6Z" fill="#152723" stroke="#c17b51" stroke-width="2" />
+                  }
+                  @case ('power') {
+                    <path d="M212 42 V142 M182 58 H242 M185 66 H239" stroke="#c4b69a" stroke-width="6" />
+                    <rect x="192" y="70" width="40" height="33" rx="3" fill="#8f9c86" />
+                    <path d="M0 49 Q100 70 187 58 M242 58 Q335 72 440 45" fill="none" stroke="#a2ac94" stroke-width="2" />
+                    <path d="M246 76 l-9 14 11 -2 -7 15 19 -21 -12 2 7 -10Z" fill="#e9a35c" />
+                  }
+                  @case ('water') {
+                    <path d="M0 121 Q125 104 230 119 T440 114 V150 H0Z" fill="#364d46" />
+                    <path d="M110 117 h96 v-22 h41 v22 h84" fill="none" stroke="#a7b5a4" stroke-width="16" />
+                    <path d="M223 98 q-17 -28 -34 -34 M231 98 q17 -32 38 -38 M229 97 q-2 -31 4 -45" fill="none" stroke="#86b9bd" stroke-width="4" />
+                  }
+                }
+              </svg>
+              <div class="preview-copy"><span class="preview-category">Example · {{ preview.category }}</span><h2>{{ preview.title }}</h2><p>{{ preview.summary }}</p><span class="preview-location">{{ preview.location }}</span></div>
+            </article>
+          }
+        }
+        <div class="preview-controls">
+          <div class="preview-dots" aria-label="Example reports">
+            @for (preview of issuePreviews; track preview.scene; let index = $index) {
+              <button type="button" [class.selected]="previewIndex() === index" [attr.aria-label]="'Show ' + preview.title" [attr.aria-pressed]="previewIndex() === index" (click)="previewIndex.set(index)"></button>
+            }
+          </div>
+          <button class="preview-next" type="button" (click)="cyclePreview()">Explore reportable issues <span aria-hidden="true">→</span></button>
+        </div>
       </div>
 
       <section class="auth-card card">
@@ -37,11 +79,16 @@
         @if (authMode === 'login') {
           <form class="form-stack" (ngSubmit)="login()">
             <label>Phone number or staff username
-              <input name="loginUsername" [(ngModel)]="loginForm.username" autocomplete="username" required placeholder="e.g. +255712345678" />
+              <span class="input-shell">
+                <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
+                <input name="loginUsername" [(ngModel)]="loginForm.username" autocomplete="username" required placeholder="e.g. +255712345678" />
+              </span>
             </label>
-            <label>Password
-              <input name="loginPassword" [(ngModel)]="loginForm.password" type="password" autocomplete="current-password" required placeholder="Enter your password" />
-            </label>
+            <div class="password-field"><label for="loginPassword">Password</label><div class="password-input">
+              <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <input id="loginPassword" name="loginPassword" [(ngModel)]="loginForm.password" [type]="showLoginPassword ? 'text' : 'password'" autocomplete="current-password" required placeholder="Enter your password" />
+              <button type="button" (click)="showLoginPassword = !showLoginPassword" [attr.aria-pressed]="showLoginPassword">{{ showLoginPassword ? 'Hide' : 'Show' }}</button>
+            </div></div>
             <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
           </form>
         } @else {
@@ -50,11 +97,16 @@
               <input name="fullName" [(ngModel)]="registrationForm.fullName" autocomplete="name" maxlength="255" placeholder="Your name" />
             </label>
             <label>Phone number
-              <input name="phoneNumber" [(ngModel)]="registrationForm.phoneNumber" autocomplete="tel" required maxlength="20" placeholder="+255712345678 (digits only)" />
+              <span class="input-shell">
+                <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                <input name="phoneNumber" [(ngModel)]="registrationForm.phoneNumber" autocomplete="tel" required maxlength="20" placeholder="+255712345678 (digits only)" />
+              </span>
             </label>
-            <label>Password
-              <input name="registrationPassword" [(ngModel)]="registrationForm.password" type="password" autocomplete="new-password" required />
-            </label>
+            <div class="password-field"><label for="registrationPassword">Password</label><div class="password-input">
+              <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <input id="registrationPassword" name="registrationPassword" [(ngModel)]="registrationForm.password" [type]="showRegistrationPassword ? 'text' : 'password'" autocomplete="new-password" required />
+              <button type="button" (click)="showRegistrationPassword = !showRegistrationPassword" [attr.aria-pressed]="showRegistrationPassword">{{ showRegistrationPassword ? 'Hide' : 'Show' }}</button>
+            </div></div>
             <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? 'Creating account…' : 'Create account' }}</button>
           </form>
           <p class="form-footnote">This form creates resident accounts only. Authority staff accounts are created through a separate setup process.</p>
@@ -89,7 +141,7 @@
           @else {
             <div class="admin-authorities">
               @for (authority of adminAuthorities(); track authority.id) {
-                <div class="admin-authority-row"><strong>{{ authority.name }}</strong><span>{{ authority.serviceCategory | titlecase }}</span></div>
+                <div class="admin-authority-row"><span class="authority-dot" [attr.data-category]="authority.serviceCategory" aria-hidden="true"></span><div><strong>{{ authority.name }}</strong><span>{{ authority.serviceCategory | titlecase }}</span></div><span class="count-badge">{{ staffCount(authority.id) }} staff</span></div>
               }
             </div>
           }
@@ -105,17 +157,17 @@
                 @for (authority of adminAuthorities(); track authority.id) { <option [ngValue]="authority.id">{{ authority.name }}</option> }
               </select>
             </label>
-            <label>Temporary password<input name="staffPassword" [(ngModel)]="adminStaffForm.password" type="password" required autocomplete="new-password" /></label>
+            <div class="password-field"><label for="staffPassword">Temporary password</label><div class="password-input"><input id="staffPassword" name="staffPassword" [(ngModel)]="adminStaffForm.password" [type]="showStaffPassword ? 'text' : 'password'" required autocomplete="new-password" /><button type="button" (click)="showStaffPassword = !showStaffPassword" [attr.aria-pressed]="showStaffPassword">{{ showStaffPassword ? 'Hide' : 'Show' }}</button></div></div>
             <button class="button button-primary" type="submit" [disabled]="busy() || adminAuthorities().length === 0">{{ busy() ? 'Creating…' : 'Create staff account' }}</button>
           </form>
         </section>
-        <section class="admin-panel admin-staff-list">
+        <section class="card admin-panel admin-staff-list">
           <div class="section-heading"><div><span class="eyebrow">Current accounts</span><h2>Authority staff</h2></div></div>
           @if (adminStaff().length === 0) { <p class="helper-copy">No staff accounts are provisioned yet.</p> }
           @else {
-            @for (staff of adminStaff(); track staff.id) {
-              <div class="admin-staff-row"><div><strong>{{ staff.fullName }}</strong><span>{{ staff.username }}</span></div><span>{{ staff.authorityName }}</span></div>
-            }
+            <div class="staff-grid">@for (staff of adminStaff(); track staff.id) {
+              <div class="admin-staff-row"><span class="avatar" aria-hidden="true">{{ initials(staff.fullName) }}</span><div><strong>{{ staff.fullName }}</strong><span class="staff-username">{{ staff.username }}</span><span class="desk-badge">{{ staff.authorityName }}</span></div></div>
+            }</div>
           }
         </section>
       </section>
@@ -134,13 +186,15 @@
             </select>
           </label>
 
-          <label>Photo evidence <span class="optional">Optional · JPEG or PNG · up to 5 MiB</span>
-            <input name="photo" type="file" accept="image/jpeg,image/png" (change)="selectPhoto($event)" [disabled]="busy()" />
+          <label class="photo-dropzone" [class.dropzone-active]="photoDragOver()" [class.dropzone-has-file]="selectedPhoto()"
+            (dragover)="onPhotoDrag($event, true)" (dragleave)="onPhotoDrag($event, false)" (drop)="dropPhoto($event, photoInput)">
+            <input #photoInput name="photo" type="file" accept="image/jpeg,image/png" (change)="selectPhoto($event)" [disabled]="busy()" />
+            <strong>{{ selectedPhoto() ? 'Replace photo' : 'Choose or drop a photo' }}</strong><span>Photo evidence · Optional · JPEG or PNG · up to 5 MiB</span>
           </label>
           @if (photoPreviewUrl()) {
             <div class="photo-preview-wrap">
               <img class="photo-preview" [src]="photoPreviewUrl()" alt="Preview of the selected report photo" />
-              <button class="button button-outline" type="button" (click)="clearSelectedPhoto()" [disabled]="busy()">Remove photo</button>
+              <button class="button button-outline" type="button" (click)="clearSelectedPhoto(); photoInput.value = ''" [disabled]="busy()">Remove photo</button>
             </div>
           }
           <label>Short title
@@ -153,11 +207,18 @@
             <input name="landmark" [(ngModel)]="reportDraft.landmark" required maxlength="255" placeholder="A nearby shop, school, junction, or other landmark" />
           </label>
 
+          <section class="location-panel">
           <div class="section-heading location-heading">
             <div><span class="eyebrow">Location</span><h2>Mark where it happened</h2></div>
             <span class="location-source">{{ reportDraft.locationSource === 'manual_entry' ? 'Manual entry' : 'Device location' }}</span>
           </div>
           <p class="helper-copy">Device location is optional. Check the coordinates and confirm the incident point before submitting.</p>
+          <div class="location-workspace">
+          <div class="coordinate-preview" [class.confirmed]="reportDraft.locationConfirmed" aria-label="Schematic coordinate preview">
+            <span class="map-pin" aria-hidden="true"></span>
+            <span class="map-readout">{{ reportDraft.latitude !== null && reportDraft.longitude !== null ? (reportDraft.latitude | number:'1.4-6') + ', ' + (reportDraft.longitude | number:'1.4-6') : 'No coordinates entered' }}</span>
+          </div>
+          <div class="location-controls">
           <button class="button button-outline location-button" type="button" (click)="useDeviceLocation()" [disabled]="busy()">Use device location</button>
           <div class="field-row">
             <label>Latitude
@@ -166,6 +227,8 @@
             <label>Longitude
               <input name="longitude" [(ngModel)]="reportDraft.longitude" type="number" step="any" min="-180" max="180" required placeholder="36.6830" (ngModelChange)="coordinatesChanged()" />
             </label>
+          </div>
+          </div>
           </div>
           @if (reportDraft.locationAccuracyM !== null) {
             <p class="location-meta" [class.location-warning]="locationAccuracyIsCoarse()" role="status">
@@ -180,6 +243,7 @@
             <input name="locationConfirmed" [(ngModel)]="reportDraft.locationConfirmed" type="checkbox" required />
             <span>I checked these coordinates and confirm they mark the incident.</span>
           </label>
+          </section>
 
           <div class="consent-box">
             <div><strong>Sharing notice</strong><p>Your description, landmark, and confirmed coordinates will be shared with the assigned service authority.</p></div>
@@ -200,6 +264,7 @@
             <div class="timeline-item"><div><strong>Updates appear here</strong><p>Check your report after a staff member changes its status.</p></div></div>
           </section>
           <section class="privacy-note"><p><strong>Location is only requested when you choose it.</strong> You can enter coordinates yourself instead. Check that they mark the issue before submitting.</p></section>
+          <div class="trust-strip"><span>Metadata stripped</span><span>Direct to desk</span><span>Trackable status</span></div>
         </aside>
       </section>
     }
@@ -211,7 +276,7 @@
           <button class="button button-outline" type="button" (click)="loadMyReports()" [disabled]="busy()">Refresh list</button>
         </div>
         @if (busy() && myReports().length === 0) {
-          <p class="loading-state" role="status"><span class="loading-spinner" aria-hidden="true"></span>Loading your reports…</p>
+          <div class="skeleton-list" role="status" aria-label="Loading your reports"><span class="skeleton-line"></span><span class="skeleton-line short"></span><span class="visually-hidden">Loading your reports…</span></div>
         } @else if (myReports().length === 0) {
           <div class="empty-state"><span class="empty-label">No records</span><h3>No reports yet</h3><p>Reports you submit will appear here.</p><button class="button button-primary" type="button" (click)="openView('new-report')">Create a report</button></div>
         } @else {
@@ -278,7 +343,7 @@
           </div>
         }
         @if (busy() && authorityReports().length === 0) {
-          <p class="loading-state" role="status"><span class="loading-spinner" aria-hidden="true"></span>Loading assigned reports…</p>
+          <div class="skeleton-list" role="status" aria-label="Loading assigned reports"><span class="skeleton-line"></span><span class="skeleton-line short"></span><span class="visually-hidden">Loading assigned reports…</span></div>
         } @else if (authorityReports().length === 0) {
           <div class="empty-state"><span class="empty-label">No matches</span><h3>The queue is clear</h3><p>No reports match these filters.</p></div>
         } @else {
@@ -352,4 +417,7 @@
   }
 </main>
 
-<footer class="site-footer"><span>Public Service Reporting System</span></footer>
+<footer class="site-footer" [class.site-footer-auth]="!user()"><span>Public Service Reporting System</span></footer>
+@if (!user() && successMessage() === 'You have signed out.') {
+  <div class="signout-toast" role="status"><span aria-hidden="true">✓</span><span>You have signed out.</span><button type="button" aria-label="Dismiss notification" (click)="dismissSignoutNotice()">×</button></div>
+}

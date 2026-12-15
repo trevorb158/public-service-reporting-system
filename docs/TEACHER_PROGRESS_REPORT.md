@@ -20,11 +20,11 @@ Residents can report a public-service issue with a description, landmark, and co
 
 | Area | Verified evidence | Still unverified |
 |---|---|---|
-| Database and startup | V1–V3 were applied to the local MySQL database; backend health returned OK. | Flyway V4 state and fresh-database setup. |
+| Database and startup | On 15 December, Flyway validated V1–V4 against local MySQL and reported schema version 4 up to date; Hibernate validation passed and backend health returned OK. | Fresh-database setup. |
 | Automated checks | Backend suite passed 56 tests using H2 with Flyway disabled; Angular production build passed, including after the latest photo sizing adjustment. | MySQL-specific migration behavior and complete live authorization behavior. |
 | Resident | Registration/sign-in and report creation/listing were previously checked. Earlier checks showed a second resident could not read another resident's history and a resident could not access the authority queue. | Mobile form review, resident photo retrieval, upload retry, and invalid-file cases. |
 | Authority staff | Browser screenshots confirmed staff sign-in, assigned queue, a status change, and an uploaded photo preview in the authority queue. The screenshot displayed the metadata-removal notice. | Cross-authority denial, full status/history/filter behavior, and all photo error cases. |
-| Superadmin | Implementation and automated role-boundary tests exist. | V4 on MySQL, superadmin sign-in, and the account-administration screen in the browser. |
+| Superadmin | Implementation, V4 MySQL schema, automated role-boundary tests, and one local account row exist. | Superadmin sign-in and the account-administration screen in the browser. |
 
 Automated tests do not replace browser or MySQL checks. No passwords, tokens, report references, or personal data are included in this report.
 
@@ -40,7 +40,7 @@ See [LOCAL_DEMO_RUNBOOK.md](LOCAL_DEMO_RUNBOOK.md) for start commands and fuller
 
 ## Remaining work and risks
 
-- Verify V4 against local MySQL and exercise the superadmin account panel.
+- Sign in with the existing local superadmin and exercise the account panel; verify the role cannot access report data through the live app.
 - Check cross-authority denial, independent sessions, CSRF failure behavior, upload retry/invalid images, and resident photo retrieval through the UI or a targeted API check.
 - Review narrow mobile layouts and complete a fresh local setup and demo rehearsal.
 - Confirm the category-to-demo-desk mapping, pilot area, provisional status rules, data retention/reset expectations, title rule, and revised feature-freeze date with the supervisor.

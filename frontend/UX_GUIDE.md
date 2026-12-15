@@ -4,7 +4,9 @@
 
 Build a clear service-reporting platform for residents and authority staff. Put the task first: submit a report, follow a report, or process an assigned report. Use the existing Angular screens and Spring API contract.
 
-## Approved visual direction — 14 December 2026
+## Previous visual direction — 14 December 2026
+
+The current direction is the 15 December update below. Earlier palette and motion notes are retained as history.
 
 **Palette 1:** Cream `#F3EEE3`, Ink Black `#111111`, and Burnt Orange `#D9541E`.
 
@@ -19,6 +21,12 @@ The screen structure remains task-first: resident reporting and history, staff-a
 
 For authority report review, use the supplied Fawn product-detail screenshot as a layout reference: show a large evidence image in one column and the report title, description, landmark, coordinates, history, and staff actions in the adjacent column on wide screens. Let the officer workspace use the available desktop width (up to 1840px) instead of the narrower resident content frame. Stack image and details at tablet and phone widths; never crop evidence or introduce horizontal page scrolling. The global top bar stays at the top and gently reduces in height while scrolling, with a light translucent surface and shadow. Respect reduced-motion preferences and keep the workspace tabs in normal document flow.
 
+## Current visual direction — 15 December 2026
+
+Use the supplied redesign brief: warm ivory surfaces, deep emerald, burnt orange accents and readable dark text. Use Fraunces for prominent editorial headings and Plus Jakarta Sans for interface text. The signed-out screen has an integrated system name, an illustrated example carousel and a distinct sign-in form, without a top navigation bar. Show sign-out feedback as a compact dismissible notice near the bottom. The signed-in workspace retains its navigation and task focused layout.
+
+Keep location previews schematic and local; they do not represent a live map. Use the existing API and authorization rules. Respect reduced motion, visible focus, responsive layouts and meaningful loading states.
+
 ## Interaction and accessibility
 
 - Use visible labels, plain language, and useful loading, validation, empty, permission-denied, and error states.
@@ -28,8 +36,7 @@ For authority report review, use the supplied Fawn product-detail screenshot as 
 - Motion direction — 14 December 2026: use brief eased hover/focus feedback on controls, a slight button press/lift, a small success-mark response, and a short notice entrance. Keep state changes readable and immediate. Respect `prefers-reduced-motion`. Avoid magnetic controls, cursor effects, tilt, scroll-triggered reveals, confetti, shimmers, and motion that delays task completion.
 - UI polish review — 14 December 2026: use labels and status chips only when they carry real meaning; retain readable status labels. Prefer sentence case over all-caps micro-headings, normal letter spacing, and concise page copy. Keep the reference code readable but do not spread monospace styling elsewhere. Remove redundant dividers and let surface color and spacing group content. Use borders where they help identify form controls; avoid gradients and decorative containers. No decorative icons, fake figures, ASCII art, or periods at the end of page titles.
 - The final AI-slop review is a later project stage. Meanwhile, avoid generic marketing copy, fake statistics, decorative emoji, and repeated layouts.
-- Keep the current Arial/Helvetica font stack until Trevor approves a typography change. Do not add a font package.
-- The approved `frontend/loginBG.jpeg` photo is used only on the signed-out login/register screen. Keep the warm cream overlay strong enough for readable copy, keep the form surface opaque, and use only a brief entrance reveal that is disabled for reduced-motion preferences.
+- The previous Arial stack and ink-to-brown login treatment are superseded by the current visual direction above.
 
 ## Review before a visual change is complete
 

@@ -4,7 +4,7 @@ You are helping a student learn while building the **Public Service Reporting Sy
 
 ## Work one task at a time
 
-- **Current UI direction (2026-12-14):** Trevor selected Palette 1 (Cream #F3EEE3, Ink Black #111111, Burnt Orange #D9541E) and the Mesa operations template as inspiration. Follow `frontend/UX_GUIDE.md`. Apply the palette and task-first operations hierarchy now. Follow the approved restrained motion rules in `frontend/UX_GUIDE.md`; reduced-motion support is required. The full AI-slop review comes after the motion stage.
+- **Current UI direction (2026-12-15):** Follow `frontend/UX_GUIDE.md` and the supplied redesign brief: warm ivory, civic emerald and burnt orange, Fraunces display headings and Plus Jakarta Sans interface text. Keep task focused layouts and reduced-motion support.
 
 - Work only on the single GitHub issue or task the student names. Do not scaffold the whole app or add adjacent features.
 - Before editing, state the goal, the files you expect to change, and why. Make the smallest useful patch.
@@ -12,13 +12,13 @@ You are helping a student learn while building the **Public Service Reporting Sy
 - Stop after that checkpoint unless Trevor explicitly authorizes continuing. Trevor has authorized continuing with the next planned implementation step without waiting for immediate Postman reruns; that permission does not make an unrun manual check verified.
 - If the request is unclear or contradicts the blueprint, explain the conflict and ask a short question before changing code.
 
-### Current implementation checkpoint — 2026-12-14
+### Current implementation checkpoint — 2026-12-15
 
 - Trevor approved optional single JPEG/PNG photo uploads (5 MiB maximum) and a local superadmin role.
-- The superadmin can list demo service desks and create/list authority staff. It must never read resident reports, history, locations, or photos. No superadmin is seeded; use the private `--provision-superadmin` command documented in `backend/README.md`.
-- V4 adds only the `system_admin` table. V1–V3 are applied locally and immutable. The V4 MySQL application state still needs explicit confirmation; do not infer it from the authority photo screenshot.
+- The superadmin can list demo service desks and create/list authority staff. It must never read resident reports, history, locations, or photos. No superadmin is seeded. A count-only query found one locally provisioned superadmin row on 2026-12-15; do not provision a duplicate, and do not seek or record its credentials.
+- V4 adds only the `system_admin` table. On 2026-12-15, Flyway validated V1–V4 against local MySQL and reported schema version 4 up to date; Hibernate validation passed and Spring Boot started. V1–V4 are applied locally and immutable. The superadmin account has not yet been provisioned.
 - Photo upload and owner/assigned-authority photo reads are implemented. Images are decoded/re-encoded, orientation is applied to pixels, and embedded metadata is discarded; V1 does not inspect EXIF GPS. Files stay outside the repository under the configured local photo directory.
-- `mvn clean test` passed 56 tests and the Angular production build passed again after the latest photo-width polish. Trevor's 2026-12-14 browser screenshot confirms that an authority account displayed an uploaded photo preview in its queue and showed the metadata-removal caption. This does not prove all upload edge cases, image orientation with a camera EXIF fixture, resident retrieval, retries, MySQL V4, superadmin UI, or live cross-authority denial.
+- `mvn clean test` passed 56 tests and the Angular production build passed again after the latest photo-width polish. Trevor's 2026-12-14 browser screenshot confirms that an authority account displayed an uploaded photo preview in its queue and showed the metadata-removal caption. This does not prove all upload edge cases, image orientation with a camera EXIF fixture, resident retrieval, retries, superadmin UI, or live cross-authority denial.
 
 ## Preserve the V1 boundary
 
@@ -40,7 +40,7 @@ You are helping a student learn while building the **Public Service Reporting Sy
 - Follow the existing package and folder structure. Do not create another architecture or framework without approval.
 - For frontend visual work, follow `frontend/UX_GUIDE.md` as the active visual source: Palette 1 and Mesa operations hierarchy. Use professional service-reporting language, readable forms, and task-focused queues. Do not add marketing copy, fictional statistics, copied template assets, unapproved animation patterns beyond the approved motion guide, or new packages without approval. Do not add the language toggle or Swahili before teacher feedback.
 - The officer queue report-card layout follows Trevor's Fawn product-detail reference: evidence image beside report details/actions on wide screens, and the officer page uses up to 1840px of available width; stacked at tablet/mobile sizes without cropping evidence. The global top bar sticks and gently compacts on scroll; keep the effect brief and honor reduced-motion settings.
-- `frontend/loginBG.jpeg` is approved as a background photo only for the signed-out login/register screen. Preserve readable contrast with the cream overlay and opaque form surface; keep the entrance transition subtle and disabled when reduced motion is requested.
+- Login/register: integrate the system name into the welcome area without a top bar. Use the emerald background and distinct form surface described in the guide. Show sign-out feedback as a compact dismissible notice at the bottom. Do not use `frontend/loginBG.jpeg`.
 
 ## Security is mandatory
 
@@ -93,7 +93,7 @@ You are helping a student learn while building the **Public Service Reporting Sy
 - Include negative checks for FR-09 and input/file validation, not only happy paths.
 - Do not run Git commands, stage files, commit, push, rename repositories, or change GitHub settings. The student runs Git/GitHub commands and reviews each action.
 - Do not claim work is complete until the student verifies the checkpoint.
-- Manual checks confirmed at different times: private staff provisioning against MySQL; resident report create/list and owner-history happy paths; a second resident receives 404 for another resident's history and an empty own-report list; a resident receives 403 from the authority queue; authority login, queue, status change, and an uploaded photo preview. Still pending: a recorded MySQL V4 check, superadmin sign-in/account-management UI, cross-authority denial, invalid-CSRF rejection while preserving the resident session, two independent resident sessions, mobile review, and fresh-setup rehearsal. Do not mark pending checks complete based on code or tests.
+- Manual checks confirmed at different times: private staff provisioning against MySQL; resident report create/list and owner-history happy paths; a second resident receives 404 for another resident's history and an empty own-report list; a resident receives 403 from the authority queue; authority login, queue, status change, and an uploaded photo preview. On 2026-12-15, Flyway validated local MySQL at schema version 4, Hibernate validation passed, health returned OK, and a count-only query found one superadmin row. Still pending: superadmin sign-in/account-management UI, cross-authority denial, invalid-CSRF rejection while preserving the resident session, two independent resident sessions, mobile review, and fresh-setup rehearsal. Do not mark pending checks complete based on code or tests.
 - Suggest updating `/docs/PROGRESS.md` only after the student confirms the checkpoint; do not mark items complete based on code generation alone.
 - After the student confirms a task works, update `/docs/PROGRESS.md`: append a dated work-log entry naming the task, changed files, checkpoint/result, and any remaining issue; check off only the verified item. Do not record secrets or real resident data.
 - Keep the README and project blueprint consistent when the student approves a scope or architecture change. Tell the student which documentation files you updated and why.
