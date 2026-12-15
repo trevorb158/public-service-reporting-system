@@ -3,6 +3,9 @@ package com.psr.service;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.ExifIFD0Directory;
+import com.drew.metadata.exif.GpsDirectory;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
@@ -26,7 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 /** Stores only decoded/re-encoded pixels, never the uploaded file or its embedded metadata. */
 @Service
 public class PhotoStorageService {
-    public static final long MAX_BYTES = 5L * 1024 * 1024;
+    public static final long MAX_BYTES = 10L * 1024 * 1024;
     private static final long MAX_PIXELS = 20_000_000L;
     private final Path root;
 
@@ -36,7 +39,7 @@ public class PhotoStorageService {
 
     public StoredPhoto save(MultipartFile upload) {
         if (upload == null || upload.isEmpty()) throw invalid("Choose a JPEG or PNG image.");
-        if (upload.getSize() > MAX_BYTES) throw invalid("The image must be no larger than 5 MiB.");
+        if (upload.getSize() > MAX_BYTES) throw invalid("The image must be no larger than 10 MiB.");
         String declared = upload.getContentType();
         if (!"image/jpeg".equalsIgnoreCase(declared) && !"image/png".equalsIgnoreCase(declared)) {
             throw invalid("Only JPEG and PNG images are supported.");
@@ -48,7 +51,7 @@ public class PhotoStorageService {
             BufferedImage corrected = orient(decoded, orientation);
             String extension = "image/png".equalsIgnoreCase(declared) ? "png" : "jpg";
             byte[] clean = encode(corrected, extension);
-            if (clean.length > MAX_BYTES) throw invalid("The processed image exceeds the 5 MiB limit.");
+            if (clean.length > MAX_BYTES) throw invalid("The processed image exceeds the 10 MiB limit.");
 
             Files.createDirectories(root);
             try { Files.setPosixFilePermissions(root, PosixFilePermissions.fromString("rwx------")); }
@@ -76,6 +79,40 @@ public class PhotoStorageService {
             throw new PhotoException(HttpStatus.INTERNAL_SERVER_ERROR, "The image could not be processed or saved.", exception);
         }
     }
+
+    /** Reads only GPS coordinates on explicit request. The upload is never stored. */
+    public PhotoLocation readLocation(MultipartFile upload) {
+        if (upload == null || upload.isEmpty()) throw invalid("Choose a JPEG or PNG image.");
+        if (upload.getSize() > MAX_BYTES) throw invalid("The image must be no larger than 10 MiB.");
+        String declared = upload.getContentType();
+        if (!"image/jpeg".equalsIgnoreCase(declared) && !"image/png".equalsIgnoreCase(declared)) {
+            throw invalid("Only JPEG and PNG images are supported.");
+        }
+        try {
+            byte[] input = upload.getBytes();
+            // Validate the actual format and dimensions before parsing metadata.
+            decode(input, declared);
+            Metadata metadata = ImageMetadataReader.readMetadata(new ByteArrayInputStream(input));
+            GpsDirectory gps = metadata.getFirstDirectoryOfType(GpsDirectory.class);
+            var location = gps == null ? null : gps.getGeoLocation();
+            if (location == null || !Double.isFinite(location.getLatitude())
+                    || !Double.isFinite(location.getLongitude())
+                    || Math.abs(location.getLatitude()) > 90 || Math.abs(location.getLongitude()) > 180) {
+                return new PhotoLocation(null, null);
+            }
+            return new PhotoLocation(coordinate(location.getLatitude()), coordinate(location.getLongitude()));
+        } catch (PhotoException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw invalid("The photo location could not be read.");
+        }
+    }
+
+    private BigDecimal coordinate(double value) {
+        return BigDecimal.valueOf(value).setScale(8, RoundingMode.HALF_UP);
+    }
+
+    public record PhotoLocation(BigDecimal latitude, BigDecimal longitude) { }
 
     public PhotoContent read(String key) {
         Path path = safePath(key);

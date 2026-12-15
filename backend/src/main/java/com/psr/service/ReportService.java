@@ -10,6 +10,8 @@ import com.psr.repository.ReportStatusHistoryRepository;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -61,10 +63,25 @@ public class ReportService {
 
     @Transactional(propagation = Propagation.NEVER)
     public ReportResponse create(Long residentId, CreateReportRequest request) {
+        return create(residentId, request, null);
+    }
+
+    @Transactional(propagation = Propagation.NEVER)
+    public ReportResponse create(Long residentId, CreateReportRequest request, String requestKey) {
         validate(request);
+        if (requestKey != null && !requestKey.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
+            throw new ReportRequestException(HttpStatus.BAD_REQUEST, "Invalid request key");
+        }
+        String fingerprint = requestKey == null ? null : fingerprint(request);
         for (int attempt = 1; attempt <= MAX_REFERENCE_ATTEMPTS; attempt++) {
             try {
-                return createTransaction.execute(status -> createAttempt(residentId, request));
+                return createTransaction.execute(status -> createAttempt(residentId, request, requestKey, fingerprint));
+            } catch (DataIntegrityViolationException exception) {
+                if (requestKey != null) {
+                    var existing = reportRepository.findByResidentIdAndRequestKey(residentId, requestKey);
+                    if (existing.isPresent()) return existingResponse(existing.get(), fingerprint);
+                }
+                throw exception;
             } catch (ReferenceCollisionException exception) {
                 logger.warn("Report reference collision on attempt {} of {}", attempt, MAX_REFERENCE_ATTEMPTS);
                 if (attempt == MAX_REFERENCE_ATTEMPTS) {
@@ -75,13 +92,31 @@ public class ReportService {
         throw new IllegalStateException("Report reference retry loop ended unexpectedly");
     }
 
-    private ReportResponse createAttempt(Long residentId, CreateReportRequest request) {
+    private String fingerprint(CreateReportRequest request) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(request.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
+    }
+
+    private ReportResponse existingResponse(Report existing, String fingerprint) {
+        if (!java.util.Objects.equals(existing.getRequestFingerprint(), fingerprint)) {
+            throw new ReportRequestException(HttpStatus.CONFLICT, "Request key was already used for different report data");
+        }
+        return ReportResponse.from(existing);
+    }
+
+    private ReportResponse createAttempt(Long residentId, CreateReportRequest request, String requestKey, String fingerprint) {
+        if (requestKey != null) {
+            var existing = reportRepository.findByResidentIdAndRequestKey(residentId, requestKey);
+            if (existing.isPresent()) return existingResponse(existing.get(), fingerprint);
+        }
         String category = request.serviceCategory().trim().toLowerCase(Locale.ROOT);
         List<Long> matches = jdbcTemplate.queryForList(
             "SELECT id FROM authority WHERE service_category = ?", Long.class, category);
         if (matches.size() != 1) {
             throw new ReportRequestException(HttpStatus.CONFLICT,
-                "The demo category does not have exactly one authority destination");
+                "This service category does not have a unique authority destination");
         }
 
         byte[] referenceBytes = new byte[16];
@@ -94,6 +129,8 @@ public class ReportService {
             request.landmark().trim(), request.latitude(), request.longitude(), request.locationSource(),
             request.locationAccuracyM(), capturedAt, HexFormat.of().formatHex(referenceBytes),
             DEMO_CONSENT_POLICY_VERSION, DEMO_PILOT_AREA_CODE, now);
+        report.setContactConsent(Boolean.TRUE.equals(request.contactConsent()));
+        if (requestKey != null) report.setRequestIdentity(requestKey, fingerprint);
         try {
             report = reportRepository.saveAndFlush(report);
         } catch (DataIntegrityViolationException exception) {
@@ -155,7 +192,8 @@ public class ReportService {
                 "Provide valid latitude and longitude with at most eight decimal places");
         }
         if (!"manual_entry".equals(request.locationSource())
-                && !"browser_geolocation".equals(request.locationSource())) {
+                && !"browser_geolocation".equals(request.locationSource())
+                && !"photo_metadata".equals(request.locationSource())) {
             throw new ReportRequestException(HttpStatus.BAD_REQUEST, "Invalid location source");
         }
         if (request.locationAccuracyM() != null && request.locationAccuracyM() < 0) {

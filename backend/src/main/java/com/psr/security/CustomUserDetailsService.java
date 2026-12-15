@@ -55,6 +55,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         Optional<AuthorityStaff> staff = authorityStaffService.findByUsername(username);
         if (staff.isPresent()) {
             AuthorityStaff s = staff.get();
+            if (!s.isActive()) throw new UsernameNotFoundException("Account unavailable");
             Collection<GrantedAuthority> authorities = new ArrayList<>();
             authorities.add(new SimpleGrantedAuthority("ROLE_AUTHORITY_STAFF"));
             // Store staff ID and authority ID: "STAFF_<id>_AUTH_<authorityId>"

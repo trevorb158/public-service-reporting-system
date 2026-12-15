@@ -5,6 +5,7 @@ import com.psr.dto.ErrorResponse;
 import com.psr.dto.ReportPageResponse;
 import com.psr.dto.ReportHistoryEntryResponse;
 import com.psr.dto.ReportResponse;
+import com.psr.service.PhotoStorageService;
 import com.psr.service.ReportHistoryService;
 import com.psr.service.ReportService;
 import com.psr.service.ReportService.ReportRequestException;
@@ -17,10 +18,12 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,19 +34,33 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @PreAuthorize("hasRole('RESIDENT')")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class ResidentReportController {
+    private final PhotoStorageService photoStorage;
     private final ReportService reportService;
     private final ReportHistoryService historyService;
 
-    public ResidentReportController(ReportService reportService, ReportHistoryService historyService) {
+    public ResidentReportController(ReportService reportService, ReportHistoryService historyService, PhotoStorageService photoStorage) {
+        this.photoStorage = photoStorage;
         this.reportService = reportService;
         this.historyService = historyService;
     }
 
     @PostMapping
     public ResponseEntity<ReportResponse> create(
-            Authentication authentication, @RequestBody CreateReportRequest request) {
+            Authentication authentication, @RequestBody CreateReportRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String requestKey) {
         return ResponseEntity.status(HttpStatus.CREATED)
-            .body(reportService.create(residentId(authentication), request));
+            .body(reportService.create(residentId(authentication), request, requestKey));
+    }
+
+    @PostMapping("/photo-location")
+    public PhotoStorageService.PhotoLocation photoLocation(@RequestParam("photo") MultipartFile photo) {
+        return photoStorage.readLocation(photo);
+    }
+
+    @ExceptionHandler(PhotoStorageService.PhotoException.class)
+    public ResponseEntity<ErrorResponse> handlePhotoError(PhotoStorageService.PhotoException exception) {
+        return ResponseEntity.status(exception.getStatus())
+            .body(new ErrorResponse(exception.getMessage(), exception.getStatus().value()));
     }
 
     @GetMapping("/mine")

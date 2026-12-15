@@ -19,6 +19,11 @@ public class Report {
     @Column(nullable = false)
     private Long residentId;
 
+    @Column(length = 36)
+    private String requestKey;
+    @Column(length = 64)
+    private String requestFingerprint;
+
     @Column(nullable = false)
     private Long authorityId;
 
@@ -62,6 +67,9 @@ public class Report {
     @Column(length = 50)
     private String status;
 
+    @Column(name = "contact_consent", nullable = false)
+    private boolean contactConsent;
+
     @Column(name = "has_photo", nullable = false)
     private boolean hasPhoto;
 
@@ -104,6 +112,10 @@ public class Report {
         this.updatedAt = now;
     }
 
+    public void setRequestIdentity(String key, String fingerprint) {
+        this.requestKey = key; this.requestFingerprint = fingerprint;
+    }
+    public String getRequestFingerprint() { return requestFingerprint; }
     public Long getId() { return id; }
     public String getPublicReference() { return publicReference; }
     public String getServiceCategory() { return serviceCategory; }
@@ -115,6 +127,9 @@ public class Report {
     public String getLocationSource() { return locationSource; }
     public String getStatus() { return status; }
     public LocalDateTime getSubmittedAt() { return submittedAt; }
+    public Long getResidentId() { return residentId; }
+    public boolean hasContactConsent() { return contactConsent; }
+    public void setContactConsent(boolean consent) { this.contactConsent = consent; }
     public boolean hasPhoto() { return hasPhoto; }
     public String getPhotoStorageKey() { return photoStorageKey; }
 

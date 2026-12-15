@@ -16,8 +16,17 @@ public record CreateReportRequest(
     Instant locationCapturedAt,
     Boolean locationConfirmed,
     Boolean sharingConsent,
-    String sharingConsentPolicyVersion
+    String sharingConsentPolicyVersion,
+    Boolean contactConsent
 ) {
+    public CreateReportRequest(String serviceCategory, String title, String description, String landmark,
+            BigDecimal latitude, BigDecimal longitude, String locationSource, Integer locationAccuracyM,
+            Instant locationCapturedAt, Boolean locationConfirmed, Boolean sharingConsent,
+            String sharingConsentPolicyVersion) {
+        this(serviceCategory, title, description, landmark, latitude, longitude, locationSource,
+            locationAccuracyM, locationCapturedAt, locationConfirmed, sharingConsent, sharingConsentPolicyVersion, false);
+    }
+
     @JsonAnySetter
     public void rejectUnknownField(String name, Object value) {
         throw new IllegalArgumentException("Unexpected report field");

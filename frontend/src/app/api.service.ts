@@ -17,7 +17,14 @@ export interface ServiceCategory {
 }
 
 export interface AdminAuthority { id: number; code: string; name: string; serviceCategory: string; }
-export interface AdminStaff { id: number; username: string; fullName: string; authorityId: number; authorityName: string; }
+export interface AdminStaff { id: number; username: string; fullName: string; authorityId: number; authorityName: string; active: boolean; }
+export interface AdminAuditEntry { id: number; actor: string; action: string; targetId: number; recordedAt: string; }
+export interface AnnouncementPhoto { id: number; credit: string; sourceUrl: string | null; licenseName: string; }
+export interface Announcement {
+  id: number; authorityId: number; authorityName: string; category: string;
+  title: string; body: string; published: boolean; photos: AnnouncementPhoto[];
+}
+export interface AnnouncementPage { content: Announcement[]; hasMore: boolean; }
 
 export interface ReportSummary {
   publicReference: string;
@@ -31,7 +38,10 @@ export interface ReportSummary {
   status: ReportStatus | null;
   submittedAt: string | null;
   hasPhoto: boolean;
+  contactAvailable: boolean;
 }
+
+export interface AuthoritySummary { submitted: number; acknowledged: number; inProgress: number; resolved: number; rejected: number; }
 
 export interface ReportPage {
   content: ReportSummary[];
@@ -56,13 +66,16 @@ export interface CreateReportRequest {
   landmark: string;
   latitude: number | null;
   longitude: number | null;
-  locationSource: 'manual_entry' | 'browser_geolocation';
+  locationSource: 'manual_entry' | 'browser_geolocation' | 'photo_metadata';
   locationAccuracyM: number | null;
   locationCapturedAt: string | null;
   locationConfirmed: boolean;
   sharingConsent: boolean;
   sharingConsentPolicyVersion: string;
+  contactConsent: boolean;
 }
+
+export interface PhotoLocation { latitude: number | null; longitude: number | null; }
 
 export interface StatusUpdate {
   status: ReportStatus;
@@ -107,8 +120,18 @@ export class ApiService {
     return this.http.get<ServiceCategory[]>('/api/reference/service-categories');
   }
 
-  createReport(request: CreateReportRequest): Observable<ReportSummary> {
-    return this.csrf().pipe(switchMap(() => this.http.post<ReportSummary>('/api/resident/reports', request)));
+  createReport(request: CreateReportRequest, requestKey: string): Observable<ReportSummary> {
+    return this.csrf().pipe(switchMap(() => this.http.post<ReportSummary>('/api/resident/reports', request, {
+      headers: { 'Idempotency-Key': requestKey },
+    })));
+  }
+
+  readPhotoLocation(photo: File): Observable<PhotoLocation> {
+    const body = new FormData();
+    body.append('photo', photo, photo.name);
+    return this.csrf().pipe(
+      switchMap(() => this.http.post<PhotoLocation>('/api/resident/reports/photo-location', body)),
+    );
   }
 
   uploadReportPhoto(publicReference: string, photo: File): Observable<void> {
@@ -119,12 +142,20 @@ export class ApiService {
     );
   }
 
-  myReports(): Observable<ReportPage> {
+  myReports(page = 0, size = 10): Observable<ReportPage> {
     return this.http.get<ReportPage>('/api/resident/reports/mine', {
-      params: new HttpParams().set('page', 0).set('size', 10),
+      params: new HttpParams().set('page', page).set('size', size),
     });
   }
 
+  reportContact(reference: string): Observable<{ phoneNumber: string }> {
+    return this.http.get<{ phoneNumber: string }>(`/api/authority/reports/${reference}/contact`);
+  }
+
+  authoritySummary(): Observable<AuthoritySummary> { return this.http.get<AuthoritySummary>('/api/authority/reports/summary'); }
+  updateAnnouncement(id: number, title: string, body: string): Observable<void> {
+    return this.csrf().pipe(switchMap(() => this.http.patch<void>(`/api/admin/announcements/${id}/details`, { title, body })));
+  }
   authorityReports(filters: QueueFilters, page: number, size: number): Observable<ReportPage> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (filters.status) params = params.set('status', filters.status);
@@ -139,6 +170,37 @@ export class ApiService {
   }
 
   adminAuthorities(): Observable<AdminAuthority[]> { return this.http.get<AdminAuthority[]>('/api/admin/authorities'); }
+  announcements(page: number, admin = false): Observable<AnnouncementPage> {
+    return this.http.get<AnnouncementPage>(admin ? '/api/admin/announcements' : '/api/announcements', {
+      params: new HttpParams().set('page', page),
+    });
+  }
+  publishAnnouncement(form: FormData): Observable<{ id: number }> {
+    return this.csrf().pipe(switchMap(() => this.http.post<{ id: number }>('/api/admin/announcements', form)));
+  }
+  addAnnouncementPhotos(id: number, form: FormData): Observable<void> {
+    return this.csrf().pipe(switchMap(() => this.http.post<void>(`/api/admin/announcements/${id}/photos`, form)));
+  }
+  setAnnouncementPublished(id: number, published: boolean): Observable<void> {
+    return this.csrf().pipe(switchMap(() => this.http.patch<void>(`/api/admin/announcements/${id}`, {}, {
+      params: new HttpParams().set('published', published),
+    })));
+  }
+  issueRecoveryCode(password: string): Observable<{ code: string }> {
+    return this.csrf().pipe(switchMap(() => this.http.post<{ code: string }>('/api/auth/recovery-code', { password })));
+  }
+  recoverAccount(username: string, code: string, newPassword: string): Observable<void> {
+    return this.csrf().pipe(switchMap(() => this.http.post<void>('/api/auth/recover', { username, code, newPassword })));
+  }
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.csrf().pipe(switchMap(() => this.http.post<void>('/api/auth/password', { currentPassword, newPassword })));
+  }
+  setStaffActive(id: number, active: boolean): Observable<void> {
+    return this.csrf().pipe(switchMap(() => this.http.patch<void>(`/api/admin/staff/${id}/active`, {}, {
+      params: new HttpParams().set('active', active),
+    })));
+  }
+  adminAudit(): Observable<AdminAuditEntry[]> { return this.http.get<AdminAuditEntry[]>('/api/admin/audit'); }
   adminStaff(): Observable<AdminStaff[]> { return this.http.get<AdminStaff[]>('/api/admin/staff'); }
   createStaffAccount(request: { username: string; password: string; fullName: string; authorityId: number }): Observable<AdminStaff> {
     return this.csrf().pipe(switchMap(() => this.http.post<AdminStaff>('/api/admin/staff', request)));

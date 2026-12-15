@@ -49,6 +49,19 @@ public class AuthorityReportService {
             reports.getNumber(), reports.getSize(), reports.getTotalElements(), reports.getTotalPages());
     }
 
+    public record Summary(long submitted, long acknowledged, long inProgress, long resolved, long rejected) { }
+
+    @Transactional(readOnly = true)
+    public Summary summary(Long staffId) {
+        var staff = requireStaff(staffId);
+        var counts = new java.util.HashMap<String, Long>();
+        for (Object[] row : reportRepository.countByAuthorityStatus(staff.getAuthorityId())) {
+            if (row[0] != null) counts.put(row[0].toString(), ((Number) row[1]).longValue());
+        }
+        return new Summary(counts.getOrDefault("submitted", 0L), counts.getOrDefault("acknowledged", 0L),
+            counts.getOrDefault("in_progress", 0L), counts.getOrDefault("resolved", 0L), counts.getOrDefault("rejected", 0L));
+    }
+
     @Transactional
     public ReportResponse updateStatus(Long staffId, String publicReference, UpdateReportStatusRequest request) {
         AuthorityStaff staff = requireStaff(staffId);
@@ -82,7 +95,7 @@ public class AuthorityReportService {
     }
 
     private AuthorityStaff requireStaff(Long staffId) {
-        return staffRepository.findById(staffId)
+        return staffRepository.findById(staffId).filter(AuthorityStaff::isActive)
             .orElseThrow(() -> new ReportRequestException(HttpStatus.UNAUTHORIZED, "Staff account is unavailable"));
     }
 

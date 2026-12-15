@@ -34,7 +34,7 @@ public class ReportHistoryService {
 
     @Transactional(readOnly = true)
     public List<ReportHistoryEntryResponse> findForAuthorityStaff(Long staffId, String publicReference) {
-        AuthorityStaff staff = staffRepository.findById(staffId)
+        AuthorityStaff staff = staffRepository.findById(staffId).filter(AuthorityStaff::isActive)
             .orElseThrow(() -> new ReportRequestException("Report not found"));
         Report report = reportRepository.findByPublicReferenceAndAuthorityId(publicReference, staff.getAuthorityId())
             .orElseThrow(() -> new ReportRequestException("Report not found"));

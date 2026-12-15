@@ -16,7 +16,8 @@ public record ReportResponse(
     String locationSource,
     String status,
     LocalDateTime submittedAt,
-    boolean hasPhoto
+    boolean hasPhoto,
+    boolean contactAvailable
 ) {
     public static ReportResponse from(Report report) {
         String status = report.getStatus();
@@ -25,6 +26,6 @@ public record ReportResponse(
             report.getDescription(), report.getLandmark(), report.getLatitude(),
             report.getLongitude(), report.getLocationSource(),
             status == null ? null : status.toUpperCase(Locale.ROOT),
-            report.getSubmittedAt(), report.hasPhoto());
+            report.getSubmittedAt(), report.hasPhoto(), report.hasContactConsent());
     }
 }

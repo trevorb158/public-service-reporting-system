@@ -19,11 +19,13 @@ The current direction is the 15 December update below. Earlier palette and motio
 
 The screen structure remains task-first: resident reporting and history, staff-assigned queue and status work, and a tightly scoped local superadmin account panel for service-desk staff setup. The superadmin has no report or photo access. The authority queue displays each report’s confirmed coordinates and location source because staff need that information to identify the reported issue. Optional resident photo upload uses a local preview and clear retry feedback; authority photo previews are shown only for reports in that staff member's authority. Keep image previews at their natural aspect ratio and avoid stretching a narrow portrait to fill a wide blank frame. Queue pagination and result counts use API response metadata; never imply a visible page is the full authority workload. Keep counts tied to real API data. Do not add unsupported maps, notifications, or agency connections to make a screen look complete.
 
-For authority report review, use the supplied Fawn product-detail screenshot as a layout reference: show a large evidence image in one column and the report title, description, landmark, coordinates, history, and staff actions in the adjacent column on wide screens. Let the officer workspace use the available desktop width (up to 1840px) instead of the narrower resident content frame. Stack image and details at tablet and phone widths; never crop evidence or introduce horizontal page scrolling. The global top bar stays at the top and gently reduces in height while scrolling, with a light translucent surface and shadow. Respect reduced-motion preferences and keep the workspace tabs in normal document flow.
+For authority report review, use the supplied Fawn product-detail screenshot as a layout reference: show a large evidence image in one column and the report title, description, landmark, coordinates, history, and staff actions in the adjacent column on wide screens. Center all signed-in workspaces with responsive side gutters and a maximum width of 1560px. Keep the signed-out layout centered within 1280px. Show dismissible feedback in compact notices near the bottom of the screen. Stack image and details at tablet and phone widths; never crop evidence or introduce horizontal page scrolling. The global top bar stays at the top and gently reduces in height while scrolling, with a light translucent surface and shadow. Respect reduced-motion preferences and keep the workspace tabs in normal document flow.
 
 ## Current visual direction — 15 December 2026
 
 Use the supplied redesign brief: warm ivory surfaces, deep emerald, burnt orange accents and readable dark text. Use Fraunces for prominent editorial headings and Plus Jakarta Sans for interface text. The signed-out screen has an integrated system name, an illustrated example carousel and a distinct sign-in form, without a top navigation bar. Show sign-out feedback as a compact dismissible notice near the bottom. The signed-in workspace retains its navigation and task focused layout.
+
+The shared logo combines a location pin and road lines in the project palette. The login carousel displays published announcements managed by the superadmin. When none are published it uses credited, openly licensed Tanzanian infrastructure photographs as examples. Keep announcements separate from resident evidence. The slideshow advances every seven seconds, offers pause and play controls, and starts paused when reduced motion is requested. Bundled photo credits are in `frontend/public/preview/CREDITS.md`. See `docs/ANNOUNCEMENTS.md` for publishing and storage instructions.
 
 Keep location previews schematic and local; they do not represent a live map. Use the existing API and authorization rules. Respect reduced motion, visible focus, responsive layouts and meaningful loading states.
 
@@ -41,3 +43,12 @@ Keep location previews schematic and local; they do not represent a live map. Us
 ## Review before a visual change is complete
 
 Review sign-in/register, resident form, report list/history, and staff queue at desktop and narrow mobile widths. Confirm the text matches current backend behavior and the correct account can see only its own records. A successful build checks compilation; it does not replace a visual, keyboard, or workflow review.
+
+## Language selection
+
+Kiswahili is the initial interface language. A language selector is available on
+the sign-in screen and in every signed-in workspace. The choice is saved in the
+browser when local storage is available. The document language, page title,
+interface labels, status names, category labels and dates follow the selection.
+Report descriptions, staff names and published announcement content remain as
+entered. Review the Kiswahili wording with a fluent speaker before submission.

@@ -27,3 +27,20 @@ html, body { min-width: 320px; min-height: 100%; margin: 0; }
 body { min-height: 100vh; background: var(--canvas); }
 button, input, select, textarea { font: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #111c17;
+  --surface: #1b2922;
+  --ink: #f5f1e8;
+  --muted: #b5c5ba;
+  --deep: #a5dab8;
+  --accent: #ff9868;
+  --accent-strong: #ffac85;
+  --line: #36483d;
+  --line-strong: #748b7c;
+  --danger: #ffb4ae;
+  --danger-bg: #402321;
+  --success: #a5dab8;
+  --success-bg: #213c2d;
+}

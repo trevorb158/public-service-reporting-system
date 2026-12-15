@@ -57,7 +57,7 @@ public class ReportPhotoController {
 
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> tooLarge(Exception exception) {
-        return ResponseEntity.status(413).body(new ErrorResponse("The image must be no larger than 5 MiB.", 413));
+        return ResponseEntity.status(413).body(new ErrorResponse("The image must be no larger than 10 MiB.", 413));
     }
 
     private ResponseEntity<byte[]> image(PhotoStorageService.PhotoContent photo) {

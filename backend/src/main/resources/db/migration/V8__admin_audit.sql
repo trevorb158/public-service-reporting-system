@@ -1,0 +1,7 @@
+CREATE TABLE admin_audit (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    actor VARCHAR(80) NOT NULL,
+    action VARCHAR(40) NOT NULL,
+    target_id BIGINT NOT NULL,
+    recorded_at DATETIME(6) NOT NULL
+);

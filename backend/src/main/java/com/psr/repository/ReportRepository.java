@@ -12,6 +12,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface ReportRepository extends JpaRepository<Report, Long> {
+    Optional<Report> findByResidentIdAndRequestKey(Long residentId, String requestKey);
+
     Page<Report> findByResidentId(Long residentId, Pageable pageable);
 
     Optional<Report> findByPublicReferenceAndResidentId(String publicReference, Long residentId);
@@ -23,6 +25,9 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
             @Param("residentId") Long residentId);
 
     Optional<Report> findByPublicReferenceAndAuthorityId(String publicReference, Long authorityId);
+
+    @Query("SELECT LOWER(r.status), COUNT(r) FROM Report r WHERE r.authorityId = :authorityId GROUP BY LOWER(r.status)")
+    java.util.List<Object[]> countByAuthorityStatus(@Param("authorityId") Long authorityId);
 
     @Query("SELECT r FROM Report r WHERE r.authorityId = :authorityId "
         + "AND (:status IS NULL OR LOWER(r.status) = :status) "

@@ -8,6 +8,10 @@ import com.psr.dto.ResidentRegistrationRequest;
 import com.psr.entity.AuthorityStaff;
 import com.psr.entity.Resident;
 import com.psr.service.AuthorityStaffService;
+import com.psr.service.AccountSecurityService;
+import com.psr.service.AccountRecoveryService;
+import com.psr.security.LoginThrottle;
+import com.psr.security.SessionAccountFilter;
 import com.psr.service.ResidentService;
 import com.psr.service.SystemAdminService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,6 +43,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 @RequestMapping("/api/auth")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class AuthenticationController {
+    private final AccountSecurityService accounts;
+    private final LoginThrottle throttle;
+    private final AccountRecoveryService recovery;
     private final ResidentService residentService;
     private final AuthorityStaffService authorityStaffService;
     private final SystemAdminService systemAdminService;
@@ -54,7 +61,10 @@ public class AuthenticationController {
             AuthenticationManager authenticationManager,
             SecurityContextRepository contextRepository,
             ChangeSessionIdAuthenticationStrategy sessionStrategy,
-            CsrfAuthenticationStrategy csrfStrategy) {
+            CsrfAuthenticationStrategy csrfStrategy, AccountSecurityService accounts, LoginThrottle throttle, AccountRecoveryService recovery) {
+        this.accounts = accounts;
+        this.throttle = throttle;
+        this.recovery = recovery;
         this.residentService = residentService;
         this.authorityStaffService = authorityStaffService;
         this.systemAdminService = systemAdminService;
@@ -123,7 +133,14 @@ public class AuthenticationController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request,
             HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
+        String address = servletRequest.getRemoteAddr();
+        String username = request == null ? null : request.getUsername();
+        if (throttle.blocked(address, username)) {
+            return ResponseEntity.status(429).header("Retry-After", "300")
+                .body(new ErrorResponse("Too many sign-in attempts. Try again later.", 429));
+        }
         try {
+            if (request == null) return ResponseEntity.badRequest().body(new ErrorResponse("Invalid login request", 400));
             if (request.getUsername() == null || request.getUsername().isBlank()) {
                 return ResponseEntity.badRequest().body(
                     new ErrorResponse("Username/phone is required", 400)
@@ -136,6 +153,7 @@ public class AuthenticationController {
             }
 
             if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+                throttle.failed(address, username);
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
                     new ErrorResponse("Invalid username or password", 401));
             }
@@ -144,6 +162,8 @@ public class AuthenticationController {
             UsernamePasswordAuthenticationToken authToken =
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword());
             Authentication authentication = authenticationManager.authenticate(authToken);
+
+            throttle.succeeded(address, username);
 
             // Determine user type and return appropriate response
             String principal = authentication.getName();
@@ -204,12 +224,61 @@ public class AuthenticationController {
             );
 
         } catch (BadCredentialsException e) {
+            throttle.failed(address, username);
             // Generic message: do not reveal whether account exists or password is wrong
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
                 new ErrorResponse("Invalid username or password", 401)
             );
         }
     }
+
+    @PostMapping("/password")
+    @PreAuthorize("hasAnyRole('RESIDENT', 'AUTHORITY_STAFF', 'SUPERADMIN')")
+    public ResponseEntity<?> changePassword(@RequestBody PasswordChange request, Authentication authentication,
+            HttpServletRequest servletRequest) {
+        try {
+            if (request == null) throw new IllegalArgumentException("Password fields are required.");
+            accounts.changePassword(authentication.getName(), request.currentPassword(), request.newPassword());
+            var session = servletRequest.getSession(false);
+            if (session != null) session.invalidate();
+            SecurityContextHolder.clearContext();
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(new ErrorResponse(exception.getMessage(), 400));
+        }
+    }
+
+    @PostMapping("/recovery-code")
+    @PreAuthorize("hasAnyRole('RESIDENT', 'AUTHORITY_STAFF', 'SUPERADMIN')")
+    public ResponseEntity<?> issueRecoveryCode(@RequestBody RecoveryIssue request, Authentication authentication) {
+        try {
+            String code = recovery.issue(authentication.getName(), request == null ? null : request.password());
+            return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(java.util.Map.of("code", code));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(new ErrorResponse(exception.getMessage(), 400));
+        }
+    }
+
+    @PostMapping("/recover")
+    public ResponseEntity<?> recover(@RequestBody RecoveryRequest request, HttpServletRequest servletRequest) {
+        String address = "recovery:" + servletRequest.getRemoteAddr();
+        String username = request == null ? null : request.username();
+        if (throttle.blocked(address, username)) return ResponseEntity.status(429).header("Retry-After", "300")
+            .body(new ErrorResponse("Too many sign-in attempts. Try again later.", 429));
+        try {
+            if (request != null && recovery.recover(username, request.code(), request.newPassword())) {
+                throttle.succeeded(address, username);
+                return ResponseEntity.noContent().build();
+            }
+        } catch (IllegalArgumentException ignored) { /* Return the same failure for invalid recovery input. */ }
+        throttle.failed(address, username);
+        return ResponseEntity.badRequest().body(new ErrorResponse("Recovery could not be completed.", 400));
+    }
+
+    public record RecoveryIssue(String password) { }
+    public record RecoveryRequest(String username, String code, String newPassword) { }
+    public record PasswordChange(String currentPassword, String newPassword) { }
 
     private void saveAuthentication(Authentication authentication, HttpServletRequest request,
             HttpServletResponse response) {
@@ -219,6 +288,8 @@ public class AuthenticationController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context, request, response);
+        String fingerprint = accounts.fingerprint(authentication.getName()).orElseThrow();
+        request.getSession().setAttribute(SessionAccountFilter.FINGERPRINT, fingerprint);
     }
 
     /**

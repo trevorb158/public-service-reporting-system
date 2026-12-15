@@ -89,6 +89,47 @@ class ReportServiceTest {
     }
 
     @Test
+    void explicitContactConsentIsSavedWithTheReport() {
+        startTransactions();
+        when(jdbcTemplate.queryForList("SELECT id FROM authority WHERE service_category = ?", Long.class, "roads"))
+            .thenReturn(List.of(3L));
+        when(reportRepository.saveAndFlush(any(Report.class))).thenAnswer(invocation -> {
+            Report report = invocation.getArgument(0);
+            ReflectionTestUtils.setField(report, "id", 12L);
+            return report;
+        });
+        var request = new CreateReportRequest("roads", "Road damage", "A damaged road", "Near market",
+            new BigDecimal("-3.1"), new BigDecimal("36.7"), "manual_entry", null, null,
+            true, true, "demo-v1", true);
+        assertTrue(reportService.create(7L, request).contactAvailable());
+    }
+
+    @Test
+    void repeatedRequestReturnsTheExistingReportAndRejectsChangedContent() {
+        startTransactions();
+        String key = "12345678-1234-1234-1234-123456789abc";
+        var request = request(new BigDecimal("-3.1"), true);
+        when(jdbcTemplate.queryForList("SELECT id FROM authority WHERE service_category = ?", Long.class, "roads"))
+            .thenReturn(List.of(3L));
+        var saved = new java.util.concurrent.atomic.AtomicReference<Report>();
+        when(reportRepository.saveAndFlush(any(Report.class))).thenAnswer(invocation -> {
+            Report report = invocation.getArgument(0);
+            ReflectionTestUtils.setField(report, "id", 12L);
+            saved.set(report);
+            return report;
+        });
+        var first = reportService.create(7L, request, key);
+        when(reportRepository.findByResidentIdAndRequestKey(7L, key))
+            .thenReturn(java.util.Optional.of(saved.get()));
+        var retry = reportService.create(7L, request, key);
+        assertEquals(first.publicReference(), retry.publicReference());
+        assertThrows(ReportService.ReportRequestException.class,
+            () -> reportService.create(7L, request(new BigDecimal("-3.2"), true), key));
+        verify(reportRepository, times(1)).saveAndFlush(any(Report.class));
+        verify(historyRepository, times(1)).save(any(ReportStatusHistory.class));
+    }
+
+    @Test
     void rejectsMissingCoordinatesAndConsent() {
         assertThrows(ReportService.ReportRequestException.class,
             () -> reportService.create(7L, request(null, true)));

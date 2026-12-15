@@ -1,11 +1,15 @@
 package com.psr.security;
 
+import com.psr.service.AccountSecurityService;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.function.Supplier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -65,9 +69,11 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository contextRepository,
-            CookieCsrfTokenRepository csrfRepository) throws Exception {
+            CookieCsrfTokenRepository csrfRepository, AccountSecurityService accounts,
+            @Qualifier("corsConfigurationSource") CorsConfigurationSource corsSource) throws Exception {
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .addFilterBefore(new SessionAccountFilter(accounts), AuthorizationFilter.class)
+            .cors(cors -> cors.configurationSource(corsSource))
             .securityContext(context -> context.securityContextRepository(contextRepository))
             .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
                 .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
@@ -76,7 +82,8 @@ public class SecurityConfig {
             .requestCache(cache -> cache.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/api/health", "/api/auth/csrf").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/announcements", "/api/announcements/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/recover").permitAll()
                 // Keep role-specific API areas protected as endpoints are added.
                 .requestMatchers("/api/resident/**").hasRole("RESIDENT")
                 .requestMatchers("/api/authority/**").hasRole("AUTHORITY_STAFF")
@@ -89,9 +96,21 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${PSR_DEV_ALLOWED_ORIGINS:http://localhost:4200}") String origins) {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:4200"));
+        List<String> allowed = java.util.Arrays.stream(origins.split(","))
+            .map(String::trim).filter(origin -> !origin.isEmpty()).toList();
+        for (String origin : allowed) {
+            java.net.URI uri = java.net.URI.create(origin);
+            if (!("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))
+                    || uri.getHost() == null || uri.getRawUserInfo() != null
+                    || (uri.getRawPath() != null && !uri.getRawPath().isEmpty())
+                    || uri.getRawQuery() != null || uri.getRawFragment() != null) {
+                throw new IllegalArgumentException("Invalid development origin: " + origin);
+            }
+        }
+        config.setAllowedOrigins(allowed);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

@@ -1,230 +1,356 @@
 @if (user(); as currentUser) {
 <header class="topbar" [class.topbar-compact]="headerCompact()">
-  <a class="brand" href="/" aria-label="Public Service Reporting home">
-    <span class="brand-mark" aria-hidden="true">PSR</span>
-    <span>Public Service<br /><strong>Reporting System</strong></span>
+  <a class="brand" href="/" [aria-label]="t('Public Service Reporting home')">
+    <img class="brand-mark" src="psr-logo.svg" alt="" width="40" height="40" />
+    <span class="brand-full">{{ t('Public Service') }}<br /><strong>{{ t('Reporting System') }}</strong></span>
+    <strong class="brand-short" aria-hidden="true">PSR</strong>
   </a>
-    <div class="account-bar">
+    <button #menuToggle class="menu-toggle" type="button" [attr.aria-expanded]="menuOpen()" aria-controls="account-tools" (click)="menuOpen.set(!menuOpen())">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        @if (menuOpen()) { <path d="M6 6l12 12M18 6 6 18"/> } @else { <path d="M4 7h16M4 12h16M4 17h16"/> }
+      </svg>
+      {{ t('Menu') }}
+    </button>
+    <div id="account-tools" class="account-bar" [class.menu-open]="menuOpen()">
+      <label class="language-control"><span>{{ t('Language') }}</span><select [attr.aria-label]="t('Language')" [value]="language()" (change)="setLanguage($any($event.target).value)">
+        <option value="sw">Kiswahili</option><option value="en">English</option>
+      </select></label>
+      <label class="language-control theme-control"><span>{{ t('Appearance') }}</span><select [attr.aria-label]="t('Appearance')" [value]="theme()" (change)="setTheme($any($event.target).value)">
+        <option value="system">{{ t('System') }}</option><option value="light">{{ t('Light') }}</option><option value="dark">{{ t('Dark') }}</option>
+      </select></label>
       <div class="account-identity">
         <span class="avatar" aria-hidden="true">{{ initials(currentUser.fullName || currentUser.username) }}</span>
-        <div class="account-copy"><strong>{{ currentUser.fullName || currentUser.username }}</strong><span class="role-chip">{{ isAdmin() ? 'System administrator' : isStaff() ? 'Authority staff' : 'Resident' }}</span></div>
+        <div class="account-copy"><strong>{{ currentUser.fullName || currentUser.username }}</strong><span class="role-chip">{{ isAdmin() ? t('System administrator') : isStaff() ? t('Authority staff') : t('Resident') }}</span></div>
       </div>
-      <button class="button button-quiet" type="button" (click)="logout()" [disabled]="signingOut()">{{ signingOut() ? 'Signing out…' : 'Sign out' }}</button>
+      <button class="button button-quiet" type="button" (click)="openAccountSettings()">{{ t('Account settings') }}</button>
+      <button class="button button-quiet" type="button" (click)="menuOpen.set(false); logout()" [disabled]="signingOut()">{{ signingOut() ? t('Signing out…') : t('Sign out') }}</button>
     </div>
 </header>
 }
 
-<main class="page-shell" [class.page-shell-wide]="isStaff()" [class.page-shell-auth]="!user()">
-  @if (errorMessage()) { <div class="notice notice-error" role="alert"><span aria-hidden="true">!</span>{{ errorMessage() }}</div> }
-  @if (successMessage() && successMessage() !== 'You have signed out.') { <div class="notice notice-success" role="status"><span aria-hidden="true">✓</span>{{ successMessage() }}</div> }
+<main class="page-shell" [class.page-shell-wide]="!!user()" [class.page-shell-auth]="!user()">
 
   @if (!user()) {
+    <div class="mobile-auth-brand auth-brand">
+      <img class="brand-mark" src="psr-logo.svg" alt="" width="40" height="40" />
+      <span>{{ t('Public Service') }}<br /><strong>{{ t('Reporting System') }}</strong></span>
+    </div>
+    <div class="auth-language"><label class="language-control"><span>{{ t('Language') }}</span><select [attr.aria-label]="t('Language')" [value]="language()" (change)="setLanguage($any($event.target).value)">
+      <option value="sw">Kiswahili</option><option value="en">English</option>
+    </select></label>
+    <label class="language-control theme-control"><span>{{ t('Appearance') }}</span><select [attr.aria-label]="t('Appearance')" [value]="theme()" (change)="setTheme($any($event.target).value)">
+        <option value="system">{{ t('System') }}</option><option value="light">{{ t('Light') }}</option><option value="dark">{{ t('Dark') }}</option>
+      </select></label>
+    </div>
     <section class="welcome-grid">
+      <section class="auth-card card">
+        <div class="auth-heading">
+          <span class="eyebrow">{{ t('Resident account') }}</span>
+          <h2>{{ authMode === 'login' ? t('Sign in to your account') : authMode === 'recover' ? t('Recover account') : t('Register as a resident') }}</h2>
+          <p>{{ authMode === 'login' ? t('Open the reports connected to your account.') : authMode === 'recover' ? t('Enter your saved recovery code to set a new password.') : t('Create an account to submit and track service reports.') }}</p>
+        </div>
+        <div class="auth-tabs" role="group" [aria-label]="t('Account action')">
+          <button type="button" [attr.aria-pressed]="authMode === 'login'" [class.active]="authMode === 'login'" (click)="switchAuthMode('login')">{{ t('Sign in') }}</button>
+          <button type="button" [attr.aria-pressed]="authMode === 'register'" [class.active]="authMode === 'register'" (click)="switchAuthMode('register')">{{ t('Register') }}</button>
+        </div>
+        @if (authMode === 'login') {
+          <form class="form-stack" (ngSubmit)="login()">
+            <label>{{ t('Phone number or staff username') }}
+              <span class="input-shell">
+                <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
+                <input name="loginUsername" [(ngModel)]="loginForm.username" autocomplete="username" required [placeholder]="t('e.g. +255712345678')" />
+              </span>
+            </label>
+            <div class="password-field"><label for="loginPassword">{{ t('Password') }}</label><div class="password-input">
+              <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <input id="loginPassword" name="loginPassword" [(ngModel)]="loginForm.password" [type]="showLoginPassword ? 'text' : 'password'" autocomplete="current-password" required [placeholder]="t('Enter your password')" />
+              <button type="button" (click)="showLoginPassword = !showLoginPassword" [attr.aria-pressed]="showLoginPassword">{{ showLoginPassword ? t('Hide') : t('Show') }}</button>
+            </div></div>
+            <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? t('Signing in…') : t('Sign in') }}</button>
+          </form>
+          <button class="auth-recovery-link" type="button" (click)="switchAuthMode('recover')">{{ t('Recover account') }}</button>
+        } @else if (authMode === 'recover') {
+          <form class="form-stack" (ngSubmit)="recoverAccount()">
+            <label>{{ t('Phone number or staff username') }}<input name="recoveryUsername" [(ngModel)]="recoveryForm.username" autocomplete="username" required /></label>
+            <label>{{ t('Recovery code') }}<input name="recoveryCode" [(ngModel)]="recoveryForm.code" autocomplete="off" minlength="64" maxlength="64" required /></label>
+            <label>{{ t('New password') }}<input name="recoveryNewPassword" type="password" [(ngModel)]="recoveryForm.password" autocomplete="new-password" minlength="8" required /></label>
+            <label>{{ t('Confirm new password') }}<input name="recoveryConfirmation" type="password" [(ngModel)]="recoveryForm.confirmation" autocomplete="new-password" minlength="8" required /></label>
+            <button class="button button-primary" type="submit" [disabled]="busy()">{{ t('Reset password') }}</button>
+            <button class="button button-quiet" type="button" (click)="switchAuthMode('login')">{{ t('Sign in') }}</button>
+          </form>
+        } @else {
+          <form class="form-stack" (ngSubmit)="register()">
+            <label>{{ t('Full name') }} <span class="optional">{{ t('Optional') }}</span>
+              <input name="fullName" [(ngModel)]="registrationForm.fullName" autocomplete="name" maxlength="255" [placeholder]="t('Your name')" />
+            </label>
+            <label>{{ t('Phone number') }}
+              <span class="input-shell">
+                <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                <input name="phoneNumber" [(ngModel)]="registrationForm.phoneNumber" autocomplete="tel" required maxlength="20" [placeholder]="t('+255712345678 (digits only)')" />
+              </span>
+            </label>
+            <div class="password-field"><label for="registrationPassword">{{ t('Password') }}</label><div class="password-input">
+              <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <input id="registrationPassword" name="registrationPassword" [(ngModel)]="registrationForm.password" [type]="showRegistrationPassword ? 'text' : 'password'" autocomplete="new-password" required />
+              <button type="button" (click)="showRegistrationPassword = !showRegistrationPassword" [attr.aria-pressed]="showRegistrationPassword">{{ showRegistrationPassword ? t('Hide') : t('Show') }}</button>
+            </div></div>
+            <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? t('Creating account…') : t('Create account') }}</button>
+          </form>
+          <p class="form-footnote">{{ t('This form creates resident accounts only. Authority staff accounts are created through a separate setup process.') }}</p>
+        }
+      </section>
+
       <div class="welcome-copy">
-        <div class="auth-brand"><span class="brand-mark" aria-hidden="true">PSR</span><span>Public Service<br /><strong>Reporting System</strong></span></div>
-        <span class="eyebrow">Public service reporting</span>
-        <h1>Report a local service <em>issue</em></h1>
-        <p class="lead">Include where it happened, then follow updates from the assigned service desk.</p>
-        @for (preview of issuePreviews; track preview.scene; let index = $index) {
+        <div class="auth-brand"><img class="brand-mark" src="psr-logo.svg" alt="" width="40" height="40" /><span>{{ t('Public Service') }}<br /><strong>{{ t('Reporting System') }}</strong></span></div>
+        <span class="eyebrow">{{ t('Public service reporting') }}</span>
+        <h1>@if (language() === 'sw') { Ripoti tatizo la huduma <em>la eneo lako</em> } @else { Report a local service <em>issue</em> }</h1>
+        <p class="lead">{{ t('Include where it happened, then follow updates from the assigned service desk.') }}</p>
+        @for (preview of issuePreviews(); track preview.scene; let index = $index) {
           @if (previewIndex() === index) {
             <article class="issue-preview">
-              <svg class="preview-scene" viewBox="0 0 440 150" role="img" [attr.aria-label]="preview.category + ' illustration'">
-                <rect width="440" height="150" fill="#173c34" />
-                <circle cx="354" cy="29" r="17" fill="#e7b575" />
-                <path d="M0 88 L66 60 126 82 195 53 260 78 330 52 440 83 V150 H0Z" fill="#31584b" />
-                <path d="M0 106 Q105 88 220 105 T440 94 V150 H0Z" fill="#49705a" />
-                @switch (preview.scene) {
-                  @case ('road') {
-                    <path d="M180 87 L252 87 365 150 H65Z" fill="#34423e" />
-                    <path d="M215 95 L214 104 M211 112 L207 124 M202 135 L198 150" stroke="#d4bb8c" stroke-width="3" />
-                    <path d="M153 119 l18 -5 18 5 -7 9 -21 3 -13 -6Z" fill="#152723" stroke="#c17b51" stroke-width="2" />
-                  }
-                  @case ('power') {
-                    <path d="M212 42 V142 M182 58 H242 M185 66 H239" stroke="#c4b69a" stroke-width="6" />
-                    <rect x="192" y="70" width="40" height="33" rx="3" fill="#8f9c86" />
-                    <path d="M0 49 Q100 70 187 58 M242 58 Q335 72 440 45" fill="none" stroke="#a2ac94" stroke-width="2" />
-                    <path d="M246 76 l-9 14 11 -2 -7 15 19 -21 -12 2 7 -10Z" fill="#e9a35c" />
-                  }
-                  @case ('water') {
-                    <path d="M0 121 Q125 104 230 119 T440 114 V150 H0Z" fill="#364d46" />
-                    <path d="M110 117 h96 v-22 h41 v22 h84" fill="none" stroke="#a7b5a4" stroke-width="16" />
-                    <path d="M223 98 q-17 -28 -34 -34 M231 98 q17 -32 38 -38 M229 97 q-2 -31 4 -45" fill="none" stroke="#86b9bd" stroke-width="4" />
-                  }
-                }
-              </svg>
-              <div class="preview-copy"><span class="preview-category">Example · {{ preview.category }}</span><h2>{{ preview.title }}</h2><p>{{ preview.summary }}</p><span class="preview-location">{{ preview.location }}</span></div>
+              <img class="preview-scene" [src]="preview.photoUrl" [alt]="preview.illustrative ? t(preview.photoAlt) : preview.photoAlt" />
+              <div class="preview-credit">
+                @if (preview.illustrative) { {{ t('Illustrative photo') }} · } @else { {{ t('Photo credit') }} · }
+                @if (preview.source) { <a [href]="preview.source" target="_blank" rel="noopener noreferrer">{{ preview.credit }}</a> }
+                @else { {{ preview.credit }} }
+                · @if (preview.illustrative) { <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">{{ preview.license }}</a> } @else { {{ preview.license }} }
+              </div>
+              <div class="preview-copy"><span class="preview-category">{{ preview.illustrative ? t('Example') : t('Announcement') }} · {{ preview.illustrative ? t(preview.category) : categoryLabel(preview.category) }}</span><h2>{{ preview.illustrative ? t(preview.title) : preview.title }}</h2><p>{{ preview.illustrative ? t(preview.summary) : preview.summary }}</p><span class="preview-location">{{ preview.illustrative ? t(preview.location) : preview.location }}</span></div>
             </article>
           }
         }
         <div class="preview-controls">
-          <div class="preview-dots" aria-label="Example reports">
-            @for (preview of issuePreviews; track preview.scene; let index = $index) {
-              <button type="button" [class.selected]="previewIndex() === index" [attr.aria-label]="'Show ' + preview.title" [attr.aria-pressed]="previewIndex() === index" (click)="previewIndex.set(index)"></button>
+          <div class="preview-dots" [aria-label]="t('Example reports')">
+            @for (preview of issuePreviews(); track preview.scene; let index = $index) {
+              <button type="button" [class.selected]="previewIndex() === index" [attr.aria-label]="t('Show ') + (preview.illustrative ? t(preview.title) : preview.title)" [attr.aria-pressed]="previewIndex() === index" (click)="previewIndex.set(index)"></button>
             }
           </div>
-          <button class="preview-next" type="button" (click)="cyclePreview()">Explore reportable issues <span aria-hidden="true">→</span></button>
+          <button class="preview-next" type="button" (click)="cyclePreview()">{{ t('Next example') }} <span aria-hidden="true">→</span></button>
+          <button class="preview-playback" type="button" (click)="togglePreviewPlayback()">{{ previewPlaying() ? t('Pause slideshow') : t('Play slideshow') }}</button>
         </div>
       </div>
 
-      <section class="auth-card card">
-        <div class="auth-heading">
-          <span class="eyebrow">Resident account</span>
-          <h2>{{ authMode === 'login' ? 'Sign in to your account' : 'Register as a resident' }}</h2>
-          <p>{{ authMode === 'login' ? 'Open the reports connected to your account.' : 'Create an account to submit and track service reports.' }}</p>
-        </div>
-        <div class="auth-tabs" role="tablist" aria-label="Account action">
-          <button type="button" role="tab" [attr.aria-selected]="authMode === 'login'" [class.active]="authMode === 'login'" (click)="switchAuthMode('login')">Sign in</button>
-          <button type="button" role="tab" [attr.aria-selected]="authMode === 'register'" [class.active]="authMode === 'register'" (click)="switchAuthMode('register')">Register</button>
-        </div>
-        @if (authMode === 'login') {
-          <form class="form-stack" (ngSubmit)="login()">
-            <label>Phone number or staff username
-              <span class="input-shell">
-                <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
-                <input name="loginUsername" [(ngModel)]="loginForm.username" autocomplete="username" required placeholder="e.g. +255712345678" />
-              </span>
-            </label>
-            <div class="password-field"><label for="loginPassword">Password</label><div class="password-input">
-              <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-              <input id="loginPassword" name="loginPassword" [(ngModel)]="loginForm.password" [type]="showLoginPassword ? 'text' : 'password'" autocomplete="current-password" required placeholder="Enter your password" />
-              <button type="button" (click)="showLoginPassword = !showLoginPassword" [attr.aria-pressed]="showLoginPassword">{{ showLoginPassword ? 'Hide' : 'Show' }}</button>
-            </div></div>
-            <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
-          </form>
-        } @else {
-          <form class="form-stack" (ngSubmit)="register()">
-            <label>Full name <span class="optional">Optional</span>
-              <input name="fullName" [(ngModel)]="registrationForm.fullName" autocomplete="name" maxlength="255" placeholder="Your name" />
-            </label>
-            <label>Phone number
-              <span class="input-shell">
-                <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
-                <input name="phoneNumber" [(ngModel)]="registrationForm.phoneNumber" autocomplete="tel" required maxlength="20" placeholder="+255712345678 (digits only)" />
-              </span>
-            </label>
-            <div class="password-field"><label for="registrationPassword">Password</label><div class="password-input">
-              <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-              <input id="registrationPassword" name="registrationPassword" [(ngModel)]="registrationForm.password" [type]="showRegistrationPassword ? 'text' : 'password'" autocomplete="new-password" required />
-              <button type="button" (click)="showRegistrationPassword = !showRegistrationPassword" [attr.aria-pressed]="showRegistrationPassword">{{ showRegistrationPassword ? 'Hide' : 'Show' }}</button>
-            </div></div>
-            <button class="button button-primary button-wide" type="submit" [disabled]="busy()">{{ busy() ? 'Creating account…' : 'Create account' }}</button>
-          </form>
-          <p class="form-footnote">This form creates resident accounts only. Authority staff accounts are created through a separate setup process.</p>
-        }
-      </section>
+
     </section>
   } @else {
+    @if (accountSettings()) {
+      <section class="card admin-panel account-settings">
+        <h1>{{ t('Account settings') }}</h1>
+        <h2>{{ t('Change password') }}</h2>
+        <p class="helper-copy">{{ t('Changing your password signs you out of all sessions.') }}</p>
+        <form class="form-stack" (ngSubmit)="changePassword()">
+          <label>{{ t('Current password') }}<input type="password" name="currentPassword" [(ngModel)]="passwordForm.current" autocomplete="current-password" required /></label>
+          <label>{{ t('New password') }}<input type="password" name="newPassword" [(ngModel)]="passwordForm.replacement" autocomplete="new-password" minlength="8" required /></label>
+          <label>{{ t('Confirm new password') }}<input type="password" name="confirmPassword" [(ngModel)]="passwordForm.confirmation" autocomplete="new-password" required /></label>
+          <button class="button button-primary" type="submit" [disabled]="busy()">{{ t('Change password') }}</button>
+          <button class="button button-quiet" type="button" (click)="closeAccountSettings()">{{ t('Back to workspace') }}</button>
+        </form>
+        <h2>{{ t('Recovery code') }}</h2>
+        <p class="helper-copy">{{ t('Create a code and keep it somewhere private. It can reset your password once and expires after 90 days. Creating a new code replaces the previous one.') }}</p>
+        @if (issuedRecoveryCode(); as code) {
+          <p class="recovery-code" role="status">{{ code }}</p>
+          <button class="button button-quiet" type="button" (click)="issuedRecoveryCode.set('')">{{ t('I saved the code') }}</button>
+        }
+        <form class="form-stack" (ngSubmit)="issueRecoveryCode()">
+          <label>{{ t('Current password') }}<input type="password" name="recoveryPassword" [(ngModel)]="recoveryPassword" autocomplete="current-password" required /></label>
+          <button class="button button-outline" type="submit" [disabled]="busy()">{{ t('Create recovery code') }}</button>
+        </form>
+      </section>
+    } @else {
     <section class="workspace-heading">
       <div>
-        <span class="eyebrow">{{ isAdmin() ? 'System administration' : isStaff() ? 'Authority workspace' : 'Resident workspace' }}</span>
-        <h1>{{ isAdmin() ? 'Account administration' : isStaff() ? 'Report desk' : 'Resident workspace' }}</h1>
-        <p>{{ isAdmin() ? 'Manage demo authority staff accounts.' : isStaff() ? 'Review reports assigned to your authority.' : 'Share a clear description and a confirmed location.' }}</p>
+        <span class="eyebrow">{{ isAdmin() ? t('System administration') : isStaff() ? t('Authority workspace') : t('Resident workspace') }}</span>
+        <h1>{{ isAdmin() ? t('Account administration') : isStaff() ? t('Report desk') : t('Resident workspace') }}</h1>
+        <p>{{ isAdmin() ? t('Manage authority staff accounts.') : isStaff() ? t('Review reports assigned to your authority.') : t('Share a clear description and a confirmed location.') }}</p>
       </div>
     </section>
 
-    <nav class="workspace-nav" aria-label="Workspace sections">
+    <nav class="workspace-nav" [aria-label]="t('Workspace sections')">
       @if (isResident()) {
-        <button type="button" [class.selected]="activeView === 'new-report'" (click)="openView('new-report')">New report</button>
-        <button type="button" [class.selected]="activeView === 'my-reports'" (click)="openView('my-reports')">My reports</button>
+        <button type="button" [class.selected]="activeView === 'new-report'" (click)="openView('new-report')">{{ t('New report') }}</button>
+        <button type="button" [class.selected]="activeView === 'my-reports'" (click)="openView('my-reports')">{{ t('My reports') }}</button>
       }
       @if (isStaff()) {
-        <button type="button" [class.selected]="activeView === 'authority-queue'" (click)="openView('authority-queue')">Assigned queue</button>
+        <button type="button" [class.selected]="activeView === 'authority-queue'" (click)="openView('authority-queue')">{{ t('Assigned queue') }}</button>
       }
-      @if (isAdmin()) { <span class="admin-nav-label">Accounts and service desks</span> }
+      @if (isAdmin()) { <span class="admin-nav-label">{{ t('Accounts and service desks') }}</span> }
     </nav>
 
     @if (isAdmin() && activeView === 'admin-panel') {
       <section class="admin-layout">
         <section class="card list-card admin-panel">
-          <div class="section-heading"><div><span class="eyebrow">Service desks</span><h2>Available authorities</h2></div></div>
-          @if (adminAuthorities().length === 0) { <p class="empty-state">No authority desks are configured.</p> }
+          <div class="section-heading"><div><span class="eyebrow">{{ t('Service desks') }}</span><h2>{{ t('Available authorities') }}</h2></div></div>
+          @if (adminAuthorities().length === 0) { <p class="empty-state">{{ t('No authority desks are configured.') }}</p> }
           @else {
             <div class="admin-authorities">
               @for (authority of adminAuthorities(); track authority.id) {
-                <div class="admin-authority-row"><span class="authority-dot" [attr.data-category]="authority.serviceCategory" aria-hidden="true"></span><div><strong>{{ authority.name }}</strong><span>{{ authority.serviceCategory | titlecase }}</span></div><span class="count-badge">{{ staffCount(authority.id) }} staff</span></div>
+                <div class="admin-authority-row"><span class="authority-dot" [attr.data-category]="authority.serviceCategory" aria-hidden="true"></span><div><strong>{{ t(authority.name) }}</strong><span>{{ categoryLabel(authority.serviceCategory) }}</span></div><span class="count-badge">{{ staffCount(authority.id) }} {{ t('staff') }}</span></div>
               }
             </div>
           }
         </section>
         <section class="card admin-panel">
-          <span class="eyebrow">Provision accounts</span><h2>Create authority staff</h2>
-          <p class="helper-copy">Staff accounts can review reports only for the selected service desk.</p>
+          <span class="eyebrow">{{ t('Provision accounts') }}</span><h2>{{ t('Create authority staff') }}</h2>
+          <p class="helper-copy">{{ t('Staff accounts can review reports only for the selected service desk.') }}</p>
           <form class="form-stack" (ngSubmit)="createStaffAccount()">
-            <label>Username<input name="staffUsername" [(ngModel)]="adminStaffForm.username" required maxlength="100" autocomplete="off" placeholder="e.g. water_officer" /></label>
-            <label>Full name<input name="staffFullName" [(ngModel)]="adminStaffForm.fullName" required maxlength="255" /></label>
-            <label>Service desk
+            <label>{{ t('Username') }}<input name="staffUsername" [(ngModel)]="adminStaffForm.username" required maxlength="100" autocomplete="off" [placeholder]="t('e.g. water_officer')" /></label>
+            <label>{{ t('Full name') }}<input name="staffFullName" [(ngModel)]="adminStaffForm.fullName" required maxlength="255" /></label>
+            <label>{{ t('Service desk') }}
               <select name="staffAuthority" [(ngModel)]="adminStaffForm.authorityId" required>
-                @for (authority of adminAuthorities(); track authority.id) { <option [ngValue]="authority.id">{{ authority.name }}</option> }
+                @for (authority of adminAuthorities(); track authority.id) { <option [ngValue]="authority.id">{{ t(authority.name) }}</option> }
               </select>
             </label>
-            <div class="password-field"><label for="staffPassword">Temporary password</label><div class="password-input"><input id="staffPassword" name="staffPassword" [(ngModel)]="adminStaffForm.password" [type]="showStaffPassword ? 'text' : 'password'" required autocomplete="new-password" /><button type="button" (click)="showStaffPassword = !showStaffPassword" [attr.aria-pressed]="showStaffPassword">{{ showStaffPassword ? 'Hide' : 'Show' }}</button></div></div>
-            <button class="button button-primary" type="submit" [disabled]="busy() || adminAuthorities().length === 0">{{ busy() ? 'Creating…' : 'Create staff account' }}</button>
+            <div class="password-field"><label for="staffPassword">{{ t('Temporary password') }}</label><div class="password-input"><input id="staffPassword" name="staffPassword" [(ngModel)]="adminStaffForm.password" [type]="showStaffPassword ? 'text' : 'password'" required autocomplete="new-password" /><button type="button" (click)="showStaffPassword = !showStaffPassword" [attr.aria-pressed]="showStaffPassword">{{ showStaffPassword ? t('Hide') : t('Show') }}</button></div></div>
+            <button class="button button-primary" type="submit" [disabled]="busy() || adminAuthorities().length === 0">{{ busy() ? t('Creating…') : t('Create staff account') }}</button>
           </form>
         </section>
         <section class="card admin-panel admin-staff-list">
-          <div class="section-heading"><div><span class="eyebrow">Current accounts</span><h2>Authority staff</h2></div></div>
-          @if (adminStaff().length === 0) { <p class="helper-copy">No staff accounts are provisioned yet.</p> }
+          <div class="section-heading"><div><span class="eyebrow">{{ t('Current accounts') }}</span><h2>{{ t('Authority staff') }}</h2></div></div>
+          @if (adminStaff().length === 0) { <p class="helper-copy">{{ t('No staff accounts are provisioned yet.') }}</p> }
           @else {
             <div class="staff-grid">@for (staff of adminStaff(); track staff.id) {
-              <div class="admin-staff-row"><span class="avatar" aria-hidden="true">{{ initials(staff.fullName) }}</span><div><strong>{{ staff.fullName }}</strong><span class="staff-username">{{ staff.username }}</span><span class="desk-badge">{{ staff.authorityName }}</span></div></div>
+              <div class="admin-staff-row"><span class="avatar" aria-hidden="true">{{ initials(staff.fullName) }}</span><div><strong>{{ staff.fullName }}</strong><span class="staff-username">{{ staff.username }}</span><span class="desk-badge">{{ t(staff.authorityName) }}</span><span>{{ staff.active ? t('Active') : t('Inactive') }}</span>
+                <button class="button button-quiet" type="button" [disabled]="busy()" (click)="setStaffActive(staff)">{{ staff.active ? t('Deactivate') : t('Reactivate') }}</button></div></div>
             }</div>
           }
+        </section>
+        <section class="card admin-panel admin-staff-list">
+          <div class="section-heading"><div><h2>{{ t('Administrative activity') }}</h2></div>
+            <button class="button button-quiet" type="button" (click)="loadAudit()">{{ t('Load activity') }}</button>
+          </div>
+          @if (auditEntries(); as entries) {
+            @if (!entries.length) { <p class="helper-copy">{{ t('No activity recorded yet.') }}</p> }
+            @for (entry of entries; track entry.id) {
+              <div class="announcement-row"><div><strong>{{ auditActionLabel(entry.action) }}</strong>
+                <p>{{ entry.actor }} · {{ t('Record') }} {{ entry.targetId }} · {{ entry.recordedAt + 'Z' | date:'medium' }}</p>
+              </div></div>
+            }
+          }
+        </section>
+        <section class="card admin-panel announcement-admin">
+          <div class="section-heading"><div><span class="eyebrow">{{ t('Public information') }}</span><h2>{{ language() === 'sw' ? 'Matangazo kutoka mamlaka husika' : 'Announcements from service authorities' }}</h2></div></div>
+          <p class="helper-copy">{{ t('Publish announcements and photos for the login page. Visitors can see published announcements before signing in.') }}</p>
+          <form class="form-stack announcement-form" (ngSubmit)="publishAnnouncement(announcementInput)">
+            @if (addingPhotosTo(); as selected) {
+              <p>{{ t('Adding photos to') }} <strong>{{ selected.title }}</strong></p>
+              <button class="button button-quiet" type="button" (click)="startAddingPhotos(null, announcementInput)">{{ t('Cancel adding photos') }}</button>
+            } @else {
+            <label>{{ t('Service authority') }}
+              <select name="announcementAuthority" [(ngModel)]="announcementForm.authorityId" required>
+                <option [ngValue]="0" disabled>{{ t('Choose an authority') }}</option>
+                @for (authority of adminAuthorities(); track authority.id) { <option [ngValue]="authority.id">{{ t(authority.name) }} · {{ categoryLabel(authority.serviceCategory) }}</option> }
+              </select>
+            </label>
+            <label>{{ t('Announcement title') }}<input name="announcementTitle" [(ngModel)]="announcementForm.title" required maxlength="160" [placeholder]="t('e.g. Road maintenance notice')" /></label>
+            <label>{{ t('Announcement text') }}<textarea name="announcementBody" [(ngModel)]="announcementForm.body" required maxlength="2000" rows="4"></textarea></label>
+            }
+            <label>{{ t('Photos') }}<input #announcementInput name="announcementPhotos" type="file" accept="image/jpeg,image/png" multiple required (change)="selectAnnouncementFiles($event)" /></label>
+            <p class="helper-copy">{{ t('Choose 1 to 10 JPEG or PNG photos per upload, up to 10 MiB each. Add more photos after publishing. Use the same credit and license for each batch.') }}</p>
+            <div class="announcement-thumbnails">@for (url of announcementPreviews(); track url) { <img [src]="url" [alt]="t('Selected photo preview')" /> }</div>
+            <label>{{ t('Photo credit') }}<input name="announcementCredit" [(ngModel)]="announcementForm.credit" required maxlength="255" [placeholder]="t('Photographer or organization')" /></label>
+            <label>{{ t('Photo source link (optional)') }}<input name="announcementSource" [(ngModel)]="announcementForm.sourceUrl" type="url" maxlength="1000" placeholder="https://commons.wikimedia.org/wiki/File:…" /></label>
+            <label>{{ t('Photo license') }}<input name="announcementLicense" [(ngModel)]="announcementForm.license" required maxlength="100" [placeholder]="t('e.g. CC BY-SA 4.0')" /></label>
+            <button class="button button-primary" type="submit" [disabled]="busy() || (!addingPhotosTo() && !announcementForm.authorityId) || !announcementFiles().length">{{ busy() ? t('Publishing…') : addingPhotosTo() ? t('Add photos') : t('Publish announcement') }}</button>
+          </form>
+          <h3>{{ t('Announcements') }}</h3>
+          @if (!adminAnnouncements().length) { <p class="helper-copy">{{ t('No announcements on this page.') }}</p> }
+          @for (item of adminAnnouncements(); track item.id) {
+            <div class="announcement-row"><div><strong>{{ item.title }}</strong><p>{{ t(item.authorityName) }} · {{ item.photos.length }} {{ t('photos') }} · {{ item.published ? t('Published') : t('Hidden') }}</p></div>
+              <div class="announcement-actions"><button class="button button-quiet" type="button" [disabled]="busy()" (click)="editAnnouncement(item)">{{ t('Edit') }}</button>
+              <button class="button button-quiet" type="button" [disabled]="busy()" (click)="startAddingPhotos(item, announcementInput)">{{ t('Add photos') }}</button>
+              <button class="button button-quiet" type="button" [disabled]="busy()" (click)="setAnnouncementPublished(item)">{{ item.published ? t('Hide') : t('Publish') }}</button></div>
+            </div>
+            @if (editingAnnouncement() === item.id) {
+              <form class="form-stack announcement-form" (ngSubmit)="saveAnnouncement()">
+                <label>{{ t('Announcement title') }}<input name="editTitle" [(ngModel)]="announcementEdit.title" required maxlength="160" /></label>
+                <label>{{ t('Announcement text') }}<textarea name="editBody" [(ngModel)]="announcementEdit.body" required maxlength="2000" rows="4"></textarea></label>
+                <button class="button button-primary" type="submit" [disabled]="busy()">{{ t('Save changes') }}</button>
+                <button class="button button-quiet" type="button" (click)="editingAnnouncement.set(null)">{{ t('Cancel') }}</button>
+              </form>
+            }
+          }
+          <div class="announcement-pagination">
+            <button class="button button-quiet" type="button" [disabled]="announcementPage() === 0" (click)="loadAdminAnnouncements(announcementPage() - 1)">{{ t('Previous') }}</button>
+            <span>{{ t('Page') }} {{ announcementPage() + 1 }}</span>
+            <button class="button button-quiet" type="button" [disabled]="!announcementHasMore()" (click)="loadAdminAnnouncements(announcementPage() + 1)">{{ t('Next') }}</button>
+          </div>
         </section>
       </section>
     }
 
     @if (isResident() && activeView === 'new-report') {
       <section class="content-grid">
-        <form class="card report-form" (ngSubmit)="createReport()">
+        <form #reportForm="ngForm" class="card report-form" (ngSubmit)="createReport(reportForm)">
           <div class="section-heading">
-            <div><span class="eyebrow">New report</span><h2>Describe the issue</h2></div>
+            <div><span class="eyebrow">{{ t('New report') }}</span><h2>{{ t('Describe the issue') }}</h2></div>
           </div>
-          <label>Service category
+          <label>{{ t('Service category') }}
             <select name="serviceCategory" [(ngModel)]="reportDraft.serviceCategory" required>
-              <option value="" disabled>Choose a service</option>
-              @for (category of categories(); track category.code) { <option [value]="category.code">{{ category.code | titlecase }}</option> }
+              <option value="" disabled>{{ t('Choose a service') }}</option>
+              @for (category of categories(); track category.code) { <option [value]="category.code">{{ categoryLabel(category.code) }}</option> }
             </select>
           </label>
 
           <label class="photo-dropzone" [class.dropzone-active]="photoDragOver()" [class.dropzone-has-file]="selectedPhoto()"
             (dragover)="onPhotoDrag($event, true)" (dragleave)="onPhotoDrag($event, false)" (drop)="dropPhoto($event, photoInput)">
             <input #photoInput name="photo" type="file" accept="image/jpeg,image/png" (change)="selectPhoto($event)" [disabled]="busy()" />
-            <strong>{{ selectedPhoto() ? 'Replace photo' : 'Choose or drop a photo' }}</strong><span>Photo evidence · Optional · JPEG or PNG · up to 5 MiB</span>
+            <strong>{{ selectedPhoto() ? t('Replace photo') : t('Choose or drop a photo') }}</strong><span>{{ t('Photo evidence · Optional · JPEG or PNG · up to 10 MiB') }}</span>
           </label>
+          <div class="camera-actions">
+            <input #cameraInput type="file" accept="image/jpeg,image/png" capture="environment" hidden (change)="capturePhoto($event)" [disabled]="busy()" />
+            <button class="button button-outline" type="button" (click)="cameraInput.click()" [disabled]="busy()">{{ t('Take photo') }}</button>
+            <span class="helper-copy">{{ t('After taking a photo, the app can request your current location.') }}</span>
+          </div>
           @if (photoPreviewUrl()) {
             <div class="photo-preview-wrap">
-              <img class="photo-preview" [src]="photoPreviewUrl()" alt="Preview of the selected report photo" />
-              <button class="button button-outline" type="button" (click)="clearSelectedPhoto(); photoInput.value = ''" [disabled]="busy()">Remove photo</button>
+              <img class="photo-preview" [src]="photoPreviewUrl()" [alt]="t('Preview of the selected report photo')" />
+              <button class="button button-outline" type="button" (click)="clearSelectedPhoto(); photoInput.value = ''" [disabled]="busy()">{{ t('Remove photo') }}</button>
             </div>
           }
-          <label>Short title
-            <input name="title" [(ngModel)]="reportDraft.title" required maxlength="255" placeholder="e.g. Damaged road surface" />
+          <label>{{ t('Short title') }}
+            <input name="title" [(ngModel)]="reportDraft.title" required maxlength="255" [placeholder]="t('e.g. Damaged road surface')" />
           </label>
-          <label>Description
-            <textarea name="description" [(ngModel)]="reportDraft.description" required rows="4" placeholder="Describe the issue and how it affects people nearby."></textarea>
+          <label>{{ t('Description') }}
+            <textarea name="description" [(ngModel)]="reportDraft.description" required rows="4" [placeholder]="t('Describe the issue and how it affects people nearby.')"></textarea>
           </label>
-          <label>Landmark or place description
-            <input name="landmark" [(ngModel)]="reportDraft.landmark" required maxlength="255" placeholder="A nearby shop, school, junction, or other landmark" />
+          <label>{{ t('Landmark or place description') }}
+            <input name="landmark" [(ngModel)]="reportDraft.landmark" required maxlength="255" [placeholder]="t('A nearby shop, school, junction, or other landmark')" />
           </label>
 
           <section class="location-panel">
           <div class="section-heading location-heading">
-            <div><span class="eyebrow">Location</span><h2>Mark where it happened</h2></div>
-            <span class="location-source">{{ reportDraft.locationSource === 'manual_entry' ? 'Manual entry' : 'Device location' }}</span>
+            <div><span class="eyebrow">{{ t('Location') }}</span><h2>{{ t('Mark where it happened') }}</h2></div>
+            <span class="location-source">{{ locationSourceLabel(reportDraft.locationSource) }}</span>
           </div>
-          <p class="helper-copy">Device location is optional. Check the coordinates and confirm the incident point before submitting.</p>
+          <p class="helper-copy">{{ t('Device location is optional. Check the coordinates and confirm the incident point before submitting.') }}</p>
           <div class="location-workspace">
-          <div class="coordinate-preview" [class.confirmed]="reportDraft.locationConfirmed" aria-label="Schematic coordinate preview">
+          <div class="coordinate-preview" [class.confirmed]="reportDraft.locationConfirmed" [aria-label]="t('Schematic coordinate preview')">
             <span class="map-pin" aria-hidden="true"></span>
-            <span class="map-readout">{{ reportDraft.latitude !== null && reportDraft.longitude !== null ? (reportDraft.latitude | number:'1.4-6') + ', ' + (reportDraft.longitude | number:'1.4-6') : 'No coordinates entered' }}</span>
+            <span class="map-readout">{{ reportDraft.latitude !== null && reportDraft.longitude !== null ? (reportDraft.latitude | number:'1.4-6') + ', ' + (reportDraft.longitude | number:'1.4-6') : t('No coordinates entered') }}</span>
           </div>
           <div class="location-controls">
-          <button class="button button-outline location-button" type="button" (click)="useDeviceLocation()" [disabled]="busy()">Use device location</button>
+          <button class="button button-outline location-button" type="button" (click)="useDeviceLocation()" [disabled]="busy()">{{ t('Use device location') }}</button>
+          @if (selectedPhoto()) {
+            <div class="photo-location-controls">
+              <p class="helper-copy">{{ t('Read GPS from the selected photo by sending it to the server. This step does not save the photo.') }}</p>
+              <button class="button button-outline" type="button" (click)="readPhotoLocation()" [disabled]="busy() || photoLocationLoading()">
+                {{ photoLocationLoading() ? t('Reading photo location…') : t('Read location from photo') }}
+              </button>
+              @if (photoLocation(); as location) {
+                <div class="photo-location-review">
+                  <p>{{ t('Photo coordinates') }} {{ location.latitude | number:'1.4-8' }}, {{ location.longitude | number:'1.4-8' }}</p>
+                  <p class="helper-copy">{{ t('Check that these coordinates mark the incident before using them.') }}</p>
+                  <button class="button button-outline" type="button" (click)="usePhotoLocation()" [disabled]="busy()">{{ t('Use these coordinates') }}</button>
+                </div>
+              }
+              @if (photoLocationNotice()) { <p class="helper-copy" role="status">{{ t(photoLocationNotice()) }}</p> }
+            </div>
+          }
           <div class="field-row">
-            <label>Latitude
+            <label>{{ t('Latitude') }}
               <input name="latitude" [(ngModel)]="reportDraft.latitude" type="number" step="any" min="-90" max="90" required placeholder="-3.3869" (ngModelChange)="coordinatesChanged()" />
             </label>
-            <label>Longitude
+            <label>{{ t('Longitude') }}
               <input name="longitude" [(ngModel)]="reportDraft.longitude" type="number" step="any" min="-180" max="180" required placeholder="36.6830" (ngModelChange)="coordinatesChanged()" />
             </label>
           </div>
@@ -233,38 +359,45 @@
           @if (reportDraft.locationAccuracyM !== null) {
             <p class="location-meta" [class.location-warning]="locationAccuracyIsCoarse()" role="status">
               @if (locationAccuracyIsCoarse()) {
-                The device estimate is broad (about {{ locationAccuracyLabel() }}). Check or edit the coordinates before confirming.
+                {{ t('The device estimate is broad (about ') }}{{ locationAccuracyLabel() }}{{ t('). Check or edit the coordinates before confirming.') }}
               } @else {
-                Device-reported accuracy: about {{ locationAccuracyLabel() }}. Confirm these coordinates mark the issue.
+                {{ t('Device-reported accuracy: about ') }}{{ locationAccuracyLabel() }}{{ t('. Confirm these coordinates mark the issue.') }}
               }
             </p>
           }
           <label class="check-row">
             <input name="locationConfirmed" [(ngModel)]="reportDraft.locationConfirmed" type="checkbox" required />
-            <span>I checked these coordinates and confirm they mark the incident.</span>
+            <span>{{ t('I checked these coordinates and confirm they mark the incident.') }}</span>
           </label>
           </section>
 
           <div class="consent-box">
-            <div><strong>Sharing notice</strong><p>Your description, landmark, and confirmed coordinates will be shared with the assigned service authority.</p></div>
+            <div><strong>{{ t('Sharing notice') }}</strong><p>{{ t('Your description, landmark, and confirmed coordinates will be shared with the assigned service authority.') }}</p></div>
           </div>
           <label class="check-row consent-check">
             <input name="sharingConsent" [(ngModel)]="reportDraft.sharingConsent" type="checkbox" required />
-            <span>I agree that the description, landmark and confirmed coordinates will be shared with the assigned service authority.</span>
+            <span>{{ t('I agree that the description, landmark and confirmed coordinates will be shared with the assigned service authority.') }}</span>
           </label>
-          <button class="button button-primary button-wide submit-button" type="submit" [disabled]="busy()">{{ busy() ? 'Submitting…' : 'Submit report' }}</button>
-          <p class="form-footnote">Photos are reprocessed to remove embedded camera and location metadata before storage.</p>
+          <label class="check-row consent-check">
+            <input name="contactConsent" [(ngModel)]="reportDraft.contactConsent" type="checkbox" />
+            <span>{{ t('Allow the assigned service desk to see my phone number for follow-up (optional).') }}</span>
+          </label>
+          @if (reportValidationMessage()) {
+            <p class="location-warning helper-copy" role="alert">{{ t(reportValidationMessage()) }}</p>
+          }
+          <button class="button button-primary button-wide submit-button" type="submit" [disabled]="busy()">{{ busy() ? t('Submitting…') : t('Submit report') }}</button>
+          <p class="form-footnote">{{ t('Photos are reprocessed to remove embedded camera and location metadata before storage.') }}</p>
         </form>
 
         <aside class="side-column">
           <section class="card info-card">
-            <span class="eyebrow">What happens next</span>
-            <div class="timeline-item"><div><strong>A reference is created</strong><p>Use it to identify the report in your account.</p></div></div>
-            <div class="timeline-item"><div><strong>A service desk is assigned</strong><p>The selected service category determines the destination.</p></div></div>
-            <div class="timeline-item"><div><strong>Updates appear here</strong><p>Check your report after a staff member changes its status.</p></div></div>
+            <span class="eyebrow">{{ t('What happens next') }}</span>
+            <div class="timeline-item"><div><strong>{{ t('A reference is created') }}</strong><p>{{ t('Use it to identify the report in your account.') }}</p></div></div>
+            <div class="timeline-item"><div><strong>{{ t('A service desk is assigned') }}</strong><p>{{ t('The selected service category determines the destination.') }}</p></div></div>
+            <div class="timeline-item"><div><strong>{{ t('Updates appear here') }}</strong><p>{{ t('Check your report after a staff member changes its status.') }}</p></div></div>
           </section>
-          <section class="privacy-note"><p><strong>Location is only requested when you choose it.</strong> You can enter coordinates yourself instead. Check that they mark the issue before submitting.</p></section>
-          <div class="trust-strip"><span>Metadata stripped</span><span>Direct to desk</span><span>Trackable status</span></div>
+          <section class="privacy-note"><p><strong>{{ t('Location is only requested when you choose it.') }}</strong> {{ t('You can enter coordinates yourself instead. Check that they mark the issue before submitting.') }}</p></section>
+          <div class="trust-strip"><span>{{ t('Metadata stripped') }}</span><span>{{ t('Direct to desk') }}</span><span>{{ t('Trackable status') }}</span></div>
         </aside>
       </section>
     }
@@ -272,34 +405,34 @@
     @if (isResident() && activeView === 'my-reports') {
       <section class="card list-card">
         <div class="section-heading">
-          <div><span class="eyebrow">Resident records</span><h2>My reports</h2></div>
-          <button class="button button-outline" type="button" (click)="loadMyReports()" [disabled]="busy()">Refresh list</button>
+          <div><span class="eyebrow">{{ t('Resident records') }}</span><h2>{{ t('My reports') }}</h2></div>
+          <button class="button button-outline" type="button" (click)="loadMyReports()" [disabled]="busy()">{{ t('Refresh list') }}</button>
         </div>
         @if (busy() && myReports().length === 0) {
-          <div class="skeleton-list" role="status" aria-label="Loading your reports"><span class="skeleton-line"></span><span class="skeleton-line short"></span><span class="visually-hidden">Loading your reports…</span></div>
+          <div class="skeleton-list" role="status" [aria-label]="t('Loading your reports')"><span class="skeleton-line"></span><span class="skeleton-line short"></span><span class="visually-hidden">{{ t('Loading your reports…') }}</span></div>
         } @else if (myReports().length === 0) {
-          <div class="empty-state"><span class="empty-label">No records</span><h3>No reports yet</h3><p>Reports you submit will appear here.</p><button class="button button-primary" type="button" (click)="openView('new-report')">Create a report</button></div>
+          <div class="empty-state"><span class="empty-label">{{ t('No records') }}</span><h3>{{ t('No reports yet') }}</h3><p>{{ t('Reports you submit will appear here.') }}</p><button class="button button-primary" type="button" (click)="openView('new-report')">{{ t('Create a report') }}</button></div>
         } @else {
           <div class="report-list">
             @for (report of myReports(); track report.publicReference) {
               <article class="report-card">
-                <div class="report-card-top"><span class="reference">{{ report.publicReference }}</span><span class="status-pill" [attr.data-status]="report.status?.toLowerCase() || 'unknown'">{{ report.status || 'Status unavailable' }}</span></div>
+                <div class="report-card-top"><span class="reference">{{ report.publicReference }}</span><span class="status-pill" [attr.data-status]="report.status?.toLowerCase() || 'unknown'">{{ statusLabel(report.status) }}</span></div>
                 <h3>{{ report.title }}</h3>
                 <p class="report-description">{{ report.description }}</p>
                 @if (report.hasPhoto) {
-                  <img class="report-photo" [src]="'/api/resident/reports/' + report.publicReference + '/photo'" alt="Photo attached to this report" loading="lazy" />
+                  <img class="report-photo" [src]="'/api/resident/reports/' + report.publicReference + '/photo'" [alt]="t('Photo attached to this report')" loading="lazy" />
                 }
-                <div class="report-meta"><span>Landmark: {{ report.landmark }}</span><span>{{ report.serviceCategory | titlecase }}</span><span>{{ report.submittedAt ? (report.submittedAt | date:'medium') : 'Date unavailable' }}</span></div>
+                <div class="report-meta"><span>{{ t('Landmark') }}: {{ report.landmark }}</span><span>{{ categoryLabel(report.serviceCategory) }}</span><span>{{ report.submittedAt ? (report.submittedAt | date:'medium':undefined:language()) : t('Date unavailable') }}</span></div>
                 <button class="history-toggle" type="button" (click)="toggleHistory(report)" [attr.aria-expanded]="isHistoryExpanded(report.publicReference)">
-                  {{ isHistoryExpanded(report.publicReference) ? 'Hide status history' : 'View status history' }}
+                  {{ isHistoryExpanded(report.publicReference) ? t('Hide status history') : t('View status history') }}
                 </button>
                 @if (isHistoryExpanded(report.publicReference)) {
-                  @if (isHistoryLoading(report.publicReference)) { <p class="helper-copy">Loading history…</p> }
-                  @else if (historyItems(report.publicReference).length === 0) { <p class="helper-copy">No status history is available.</p> }
+                  @if (isHistoryLoading(report.publicReference)) { <p class="helper-copy">{{ t('Loading history…') }}</p> }
+                  @else if (historyItems(report.publicReference).length === 0) { <p class="helper-copy">{{ t('No status history is available.') }}</p> }
                   @else {
                     <ol class="history-list">
                       @for (entry of historyItems(report.publicReference); track $index) {
-                        <li><div><strong>{{ entry.status }}</strong><span>{{ entry.actorType.replace('_', ' ') | titlecase }}</span></div><time>{{ entry.changedAt ? (entry.changedAt | date:'medium') : 'Time unavailable' }}</time>@if (entry.note) { <p>{{ entry.note }}</p> }</li>
+                        <li><div><strong>{{ statusLabel(entry.status) }}</strong><span>{{ t(entry.actorType === 'AUTHORITY_STAFF' ? 'Authority Staff' : entry.actorType === 'RESIDENT' ? 'Resident' : entry.actorType === 'AUTHORITY' ? 'Authority' : 'Unknown') }}</span></div><time>{{ entry.changedAt ? (entry.changedAt | date:'medium':undefined:language()) : t('Time unavailable') }}</time>@if (entry.note) { <p>{{ entry.note }}</p> }</li>
                       }
                     </ol>
                   }
@@ -307,11 +440,18 @@
               </article>
             }
           </div>
+          @if (myReportTotalPages > 1) {
+            <nav class="queue-pagination" [attr.aria-label]="t('Resident reports')">
+              <button class="button button-outline" type="button" (click)="changeMyReportPage(myReportPage - 1)" [disabled]="busy() || myReportPage === 0">{{ t('Previous') }}</button>
+              <span>{{ t('Page') }} {{ myReportPage + 1 }} {{ t('of') }} {{ myReportTotalPages }}</span>
+              <button class="button button-outline" type="button" (click)="changeMyReportPage(myReportPage + 1)" [disabled]="busy() || myReportPage + 1 >= myReportTotalPages">{{ t('Next') }}</button>
+            </nav>
+          }
         }
         @if (photoRetryReference()) {
           <div class="photo-retry" role="status">
-            <p>The report was saved. The selected photo is still available to retry.</p>
-            <button class="button button-primary" type="button" (click)="retryPhotoUpload()" [disabled]="busy()">Retry photo upload</button>
+            <p>{{ t('The report was saved. The selected photo is still available to retry.') }}</p>
+            <button class="button button-primary" type="button" (click)="retryPhotoUpload()" [disabled]="busy()">{{ t('Retry photo upload') }}</button>
           </div>
         }
       </section>
@@ -320,32 +460,41 @@
     @if (isStaff() && activeView === 'authority-queue') {
       <section class="card list-card">
         <div class="section-heading queue-heading">
-          <div><span class="eyebrow">Staff workspace</span><h2>Assigned reports</h2><p class="helper-copy">This queue is limited to your service desk.</p></div>
-          <button class="button button-outline" type="button" (click)="loadAuthorityReports()" [disabled]="busy()">Refresh queue</button>
+          <div><span class="eyebrow">{{ t('Staff workspace') }}</span><h2>{{ t('Assigned reports') }}</h2><p class="helper-copy">{{ t('This queue is limited to your service desk.') }}</p></div>
+          <button class="button button-outline" type="button" (click)="loadAuthorityReports()" [disabled]="busy()">{{ t('Refresh queue') }}</button>
         </div>
+        @if (authoritySummary(); as summary) {
+          <div class="queue-summary" [attr.aria-label]="t('Report totals')">
+            <div><strong>{{ summary.submitted }}</strong><span>{{ t('Submitted') }}</span></div>
+            <div><strong>{{ summary.acknowledged }}</strong><span>{{ t('Acknowledged') }}</span></div>
+            <div><strong>{{ summary.inProgress }}</strong><span>{{ t('In progress') }}</span></div>
+            <div><strong>{{ summary.resolved }}</strong><span>{{ t('Resolved') }}</span></div>
+            <div><strong>{{ summary.rejected }}</strong><span>{{ t('Rejected') }}</span></div>
+          </div>
+        }
         <div class="filter-row">
-          <label>Status
+          <label>{{ t('Status') }}
             <select name="queueStatus" [(ngModel)]="queueFilters.status" (ngModelChange)="applyQueueFilters()" [disabled]="busy()">
-              <option value="">All statuses</option><option value="SUBMITTED">Submitted</option><option value="ACKNOWLEDGED">Acknowledged</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option><option value="REJECTED">Rejected</option>
+              <option value="">{{ t('All statuses') }}</option><option value="SUBMITTED">{{ t('Submitted') }}</option><option value="ACKNOWLEDGED">{{ t('Acknowledged') }}</option><option value="IN_PROGRESS">{{ t('In progress') }}</option><option value="RESOLVED">{{ t('Resolved') }}</option><option value="REJECTED">{{ t('Rejected') }}</option>
             </select>
           </label>
-          <label>Service category
+          <label>{{ t('Service category') }}
             <select name="queueCategory" [(ngModel)]="queueFilters.serviceCategory" (ngModelChange)="applyQueueFilters()" [disabled]="busy()">
-              <option value="">All categories</option>
-              @for (category of categories(); track category.code) { <option [value]="category.code">{{ category.code | titlecase }}</option> }
+              <option value="">{{ t('All categories') }}</option>
+              @for (category of categories(); track category.code) { <option [value]="category.code">{{ categoryLabel(category.code) }}</option> }
             </select>
           </label>
         </div>
         @if (!busy()) {
           <div class="queue-summary" aria-live="polite">
-            <p>Showing {{ queueRangeStart() }}–{{ queueRangeEnd() }} of {{ queueTotalElements }} matching reports</p>
-            @if (queueTotalPages > 0) { <p>Page {{ queuePage + 1 }} of {{ queueTotalPages }}</p> }
+            <p>{{ language() === 'sw' ? 'Inaonyesha' : 'Showing' }} {{ queueRangeStart() }}–{{ queueRangeEnd() }} {{ t('of') }} {{ queueTotalElements }} {{ language() === 'sw' ? 'za ripoti zinazolingana' : 'matching reports' }}</p>
+            @if (queueTotalPages > 0) { <p>{{ t('Page') }} {{ queuePage + 1 }} {{ t('of') }} {{ queueTotalPages }}</p> }
           </div>
         }
         @if (busy() && authorityReports().length === 0) {
-          <div class="skeleton-list" role="status" aria-label="Loading assigned reports"><span class="skeleton-line"></span><span class="skeleton-line short"></span><span class="visually-hidden">Loading assigned reports…</span></div>
+          <div class="skeleton-list" role="status" [aria-label]="t('Loading assigned reports')"><span class="skeleton-line"></span><span class="skeleton-line short"></span><span class="visually-hidden">{{ t('Loading assigned reports…') }}</span></div>
         } @else if (authorityReports().length === 0) {
-          <div class="empty-state"><span class="empty-label">No matches</span><h3>The queue is clear</h3><p>No reports match these filters.</p></div>
+          <div class="empty-state"><span class="empty-label">{{ t('No matches') }}</span><h3>{{ t('The queue is clear') }}</h3><p>{{ t('No reports match these filters.') }}</p></div>
         } @else {
           <div class="report-list">
             @for (report of authorityReports(); track report.publicReference) {
@@ -353,51 +502,63 @@
                 <div class="report-review-layout" [class.report-review-with-photo]="report.hasPhoto">
                   @if (report.hasPhoto) {
                     <figure class="authority-photo">
-                      <img class="report-photo" [src]="'/api/authority/reports/' + report.publicReference + '/photo'" alt="Photo evidence submitted with this report" loading="lazy" />
-                      <figcaption>Photo evidence · embedded metadata removed</figcaption>
+                      <img class="report-photo" [src]="'/api/authority/reports/' + report.publicReference + '/photo'" [alt]="t('Photo evidence submitted with this report')" loading="lazy" />
+                      <figcaption>{{ t('Photo evidence · embedded metadata removed') }}</figcaption>
                     </figure>
                   }
                   <div class="report-details">
-                    <div class="report-card-top"><span class="reference">{{ report.publicReference }}</span><span class="status-pill" [attr.data-status]="report.status?.toLowerCase() || 'unknown'">{{ report.status || 'Status unavailable' }}</span></div>
+                    <div class="report-card-top"><span class="reference">{{ report.publicReference }}</span><span class="status-pill" [attr.data-status]="report.status?.toLowerCase() || 'unknown'">{{ statusLabel(report.status) }}</span></div>
                     <h3>{{ report.title }}</h3>
                     <p class="report-description">{{ report.description }}</p>
-                    <div class="report-meta"><span>Landmark: {{ report.landmark }}</span><span>{{ report.serviceCategory | titlecase }}</span><span>{{ report.submittedAt ? (report.submittedAt | date:'medium') : 'Date unavailable' }}</span></div>
+                    <div class="report-meta"><span>{{ t('Landmark') }}: {{ report.landmark }}</span><span>{{ categoryLabel(report.serviceCategory) }}</span><span>{{ report.submittedAt ? (report.submittedAt | date:'medium':undefined:language()) : t('Date unavailable') }}</span></div>
                     <p class="report-coordinates">
-                      <strong>Incident coordinates</strong>
+                      <strong>{{ t('Incident coordinates') }}</strong>
                       @if (report.latitude !== null && report.longitude !== null) {
-                        <span>Latitude {{ report.latitude | number:'1.4-6' }}, longitude {{ report.longitude | number:'1.4-6' }} · {{ report.locationSource === 'browser_geolocation' ? 'Device location' : report.locationSource === 'manual_entry' ? 'Manual entry' : 'Source unavailable' }}</span>
+                        <span>{{ t('Latitude') }} {{ report.latitude | number:'1.4-6' }}, {{ t('Longitude') }} {{ report.longitude | number:'1.4-6' }} · {{ locationSourceLabel(report.locationSource) }}</span>
                       } @else {
-                        <span>Coordinates were not recorded.</span>
+                        <span>{{ t('Coordinates were not recorded.') }}</span>
                       }
                     </p>
+                    @if (report.contactAvailable) {
+                    <div class="report-contact">
+                      <button class="history-toggle" type="button" (click)="showReportContact(report.publicReference)" [disabled]="!!contactLoading()" [attr.aria-expanded]="visibleContact()?.reference === report.publicReference">
+                        {{ visibleContact()?.reference === report.publicReference ? t('Hide contact') : t('Show resident contact') }}
+                      </button>
+                      @if (visibleContact()?.reference === report.publicReference) {
+                        <a [href]="'tel:' + visibleContact()?.phone">{{ t('Call resident') }} · {{ visibleContact()?.phone }}</a>
+                      }
+                    </div>
+                    } @else {
+                      <p class="helper-copy">{{ t('The resident has not shared a contact number.') }}</p>
+                    }
                     <button class="history-toggle" type="button" (click)="toggleHistory(report)" [attr.aria-expanded]="isHistoryExpanded(report.publicReference)">
-                      {{ isHistoryExpanded(report.publicReference) ? 'Hide status history' : 'View status history' }}
+                      {{ isHistoryExpanded(report.publicReference) ? t('Hide status history') : t('View status history') }}
                     </button>
                     @if (isHistoryExpanded(report.publicReference)) {
-                      @if (isHistoryLoading(report.publicReference)) { <p class="helper-copy">Loading history…</p> }
-                      @else if (historyItems(report.publicReference).length === 0) { <p class="helper-copy">No status history is available.</p> }
+                      @if (isHistoryLoading(report.publicReference)) { <p class="helper-copy">{{ t('Loading history…') }}</p> }
+                      @else if (historyItems(report.publicReference).length === 0) { <p class="helper-copy">{{ t('No status history is available.') }}</p> }
                       @else {
                         <ol class="history-list">
                           @for (entry of historyItems(report.publicReference); track $index) {
-                            <li><div><strong>{{ entry.status }}</strong><span>{{ entry.actorType.replace('_', ' ') | titlecase }}</span></div><time>{{ entry.changedAt ? (entry.changedAt | date:'medium') : 'Time unavailable' }}</time>@if (entry.note) { <p>{{ entry.note }}</p> }</li>
+                            <li><div><strong>{{ statusLabel(entry.status) }}</strong><span>{{ t(entry.actorType === 'AUTHORITY_STAFF' ? 'Authority Staff' : entry.actorType === 'RESIDENT' ? 'Resident' : entry.actorType === 'AUTHORITY' ? 'Authority' : 'Unknown') }}</span></div><time>{{ entry.changedAt ? (entry.changedAt | date:'medium':undefined:language()) : t('Time unavailable') }}</time>@if (entry.note) { <p>{{ entry.note }}</p> }</li>
                           }
                         </ol>
                       }
                     }
                     @if (statusChoices(report).length > 0) {
                       <form class="status-form" (ngSubmit)="saveStatus(report)">
-                        <label>Move to
+                        <label>{{ t('Move to') }}
                           <select [name]="'nextStatus-' + report.publicReference" [(ngModel)]="statusDrafts[report.publicReference].status">
-                            @for (choice of statusChoices(report); track choice) { <option [value]="choice">{{ choice.replace('_', ' ') | titlecase }}</option> }
+                            @for (choice of statusChoices(report); track choice) { <option [value]="choice">{{ statusLabel(choice) }}</option> }
                           </select>
                         </label>
-                        <label>Response note @if (statusDrafts[report.publicReference].status === 'REJECTED') { <span class="required-label">Required reason</span> }
-                          <input [name]="'note-' + report.publicReference" [(ngModel)]="statusDrafts[report.publicReference].note" [required]="statusDrafts[report.publicReference].status === 'REJECTED'" maxlength="2000" placeholder="Add a short update or rejection reason" />
+                        <label>{{ t('Response note') }} @if (statusDrafts[report.publicReference].status === 'REJECTED') { <span class="required-label">{{ t('Required reason') }}</span> }
+                          <input [name]="'note-' + report.publicReference" [(ngModel)]="statusDrafts[report.publicReference].note" [required]="statusDrafts[report.publicReference].status === 'REJECTED'" maxlength="2000" [placeholder]="t('Add a short update or rejection reason')" />
                         </label>
-                        <button class="button button-primary" type="submit" [disabled]="busy()">Save status</button>
+                        <button class="button button-primary" type="submit" [disabled]="busy()">{{ t('Save status') }}</button>
                       </form>
                     } @else {
-                      <p class="terminal-note">This report has no further status changes available.</p>
+                      <p class="terminal-note">{{ t('This report has no further status changes available.') }}</p>
                     }
                   </div>
                 </div>
@@ -406,18 +567,50 @@
           </div>
         }
         @if (!busy() && queueTotalPages > 1) {
-          <nav class="queue-pagination" aria-label="Assigned report pages">
-            <button class="button button-outline" type="button" (click)="changeQueuePage(queuePage - 1)" [disabled]="queuePage === 0">Previous</button>
-            <span>Page {{ queuePage + 1 }} of {{ queueTotalPages }}</span>
-            <button class="button button-outline" type="button" (click)="changeQueuePage(queuePage + 1)" [disabled]="queuePage + 1 >= queueTotalPages">Next</button>
+          <nav class="queue-pagination" [aria-label]="t('Assigned report pages')">
+            <button class="button button-outline" type="button" (click)="changeQueuePage(queuePage - 1)" [disabled]="queuePage === 0">{{ t('Previous') }}</button>
+            <span>{{ t('Page') }} {{ queuePage + 1 }} {{ t('of') }} {{ queueTotalPages }}</span>
+            <button class="button button-outline" type="button" (click)="changeQueuePage(queuePage + 1)" [disabled]="queuePage + 1 >= queueTotalPages">{{ t('Next') }}</button>
           </nav>
         }
       </section>
     }
+    }
   }
 </main>
 
-<footer class="site-footer" [class.site-footer-auth]="!user()"><span>Public Service Reporting System</span></footer>
+<footer class="site-footer" [class.site-footer-auth]="!user()">
+  <span>{{ t('Public Service Reporting System') }}</span>
+  <div class="footer-information">
+    <details><summary>{{ t('Help') }}</summary>
+      <p>{{ t('Choose a service, describe the issue and confirm its location. After submitting, open My reports to check its status.') }}</p>
+      <p>{{ t('If sign-in or reporting fails, try again after checking your connection. Contact your project support person if the problem continues.') }}</p>
+    </details>
+    <details><summary>{{ t('Privacy') }}</summary>
+      <p>{{ t('Your report description, landmark, confirmed coordinates and any attached photo are shared with the assigned service authority.') }}</p>
+      <p>{{ t('Location is requested only when you choose it. Stored photos have embedded metadata removed. Check coordinates before confirming them.') }}</p>
+    </details>
+  </div>
+</footer>
 @if (!user() && successMessage() === 'You have signed out.') {
-  <div class="signout-toast" role="status"><span aria-hidden="true">✓</span><span>You have signed out.</span><button type="button" aria-label="Dismiss notification" (click)="dismissSignoutNotice()">×</button></div>
+  <div class="signout-toast" role="status"><span aria-hidden="true">✓</span><span>{{ t('You have signed out.') }}</span><button type="button" [aria-label]="t('Dismiss notification')" (click)="dismissSignoutNotice()">×</button></div>
+}
+
+@if (errorMessage() || (successMessage() && successMessage() !== 'You have signed out.')) {
+  <div class="notification-stack">
+    @if (errorMessage()) {
+      <div class="notification notification-error" role="alert">
+        <span class="notification-icon" aria-hidden="true">!</span>
+        <span>{{ errorLabel(errorMessage()) }}</span>
+        <button type="button" [aria-label]="t('Dismiss error')" (click)="errorMessage.set('')">×</button>
+      </div>
+    }
+    @if (successMessage() && successMessage() !== 'You have signed out.') {
+      <div class="notification notification-success" role="status">
+        <span class="notification-icon" aria-hidden="true">✓</span>
+        <span>{{ t(successMessage()) }}</span>
+        <button type="button" [aria-label]="t('Dismiss notification')" (click)="successMessage.set('')">×</button>
+      </div>
+    }
+  </div>
 }

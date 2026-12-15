@@ -31,3 +31,7 @@ logging:
     root: INFO
     com.psr: DEBUG
     org.springframework.security: INFO
+
+psr:
+  security:
+    login-throttle: false

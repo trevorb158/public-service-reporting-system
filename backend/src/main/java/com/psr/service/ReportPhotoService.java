@@ -47,7 +47,7 @@ public class ReportPhotoService {
 
     @Transactional(readOnly = true)
     public PhotoStorageService.PhotoContent forAuthorityStaff(Long staffId, String reference) {
-        AuthorityStaff currentStaff = staff.findById(staffId)
+        AuthorityStaff currentStaff = staff.findById(staffId).filter(AuthorityStaff::isActive)
             .orElseThrow(() -> new PhotoStorageService.PhotoException(HttpStatus.NOT_FOUND, "Photo not found."));
         Report report = reports.findByPublicReferenceAndAuthorityId(reference, currentStaff.getAuthorityId())
             .orElseThrow(() -> new PhotoStorageService.PhotoException(HttpStatus.NOT_FOUND, "Photo not found."));

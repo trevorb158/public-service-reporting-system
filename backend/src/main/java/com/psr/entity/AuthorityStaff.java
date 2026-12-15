@@ -26,6 +26,12 @@ public class AuthorityStaff {
     @Column(nullable = false)
     private Long authorityId;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @Column(nullable = false)
+    private long sessionVersion;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -86,6 +92,12 @@ public class AuthorityStaff {
     public void setFullName(String fullName) {
         this.fullName = fullName;
     }
+
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) {
+        if (this.active != active) { this.active = active; this.sessionVersion++; }
+    }
+    public long getSessionVersion() { return sessionVersion; }
 
     public Long getAuthorityId() {
         return authorityId;

@@ -38,6 +38,11 @@ public class AuthorityReportController {
         this.historyService = historyService;
     }
 
+    @GetMapping("/summary")
+    public AuthorityReportService.Summary summary(Authentication authentication) {
+        return reportService.summary(staffId(authentication));
+    }
+
     @GetMapping
     public ReportPageResponse list(Authentication authentication,
             @RequestParam(defaultValue = "0") int page,

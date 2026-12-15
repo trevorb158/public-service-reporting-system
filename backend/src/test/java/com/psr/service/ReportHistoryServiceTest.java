@@ -76,6 +76,7 @@ class ReportHistoryServiceTest {
         AuthorityStaff staff = mock(AuthorityStaff.class);
         Report report = report(29L);
         when(staffRepository.findById(8L)).thenReturn(Optional.of(staff));
+        when(staff.isActive()).thenReturn(true);
         when(staff.getAuthorityId()).thenReturn(12L);
         when(reportRepository.findByPublicReferenceAndAuthorityId(REFERENCE, 12L))
             .thenReturn(Optional.of(report));
@@ -96,6 +97,7 @@ class ReportHistoryServiceTest {
     void staffCannotReadHistoryOutsideCurrentAuthority() {
         AuthorityStaff staff = mock(AuthorityStaff.class);
         when(staffRepository.findById(8L)).thenReturn(Optional.of(staff));
+        when(staff.isActive()).thenReturn(true);
         when(staff.getAuthorityId()).thenReturn(12L);
         when(reportRepository.findByPublicReferenceAndAuthorityId(REFERENCE, 12L))
             .thenReturn(Optional.empty());

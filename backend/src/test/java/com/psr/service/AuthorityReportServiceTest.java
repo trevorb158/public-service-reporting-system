@@ -50,6 +50,7 @@ class AuthorityReportServiceTest {
     void setUp() {
         service = new AuthorityReportService(staffRepository, reportRepository, historyRepository);
         staff = mock(AuthorityStaff.class);
+        when(staff.isActive()).thenReturn(true);
         when(staffRepository.findById(8L)).thenReturn(Optional.of(staff));
     }
 

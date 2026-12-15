@@ -1,0 +1,212 @@
+.auth-language { gap: 12px; flex-wrap: wrap; }
+:host-context([data-theme='dark']) {
+  --surface-tint: #263e30;
+  --surface-warm: #233229;
+  --accent-soft: #432c22;
+  --info: #acd3ed;
+  --info-bg: #223747;
+  --warning: #ffd29c;
+  --warning-bg: #402e1b;
+  --shadow-sm: 0 3px 14px rgb(0 0 0 / 24%);
+}
+:host-context([data-theme='dark']) .topbar,
+:host-context([data-theme='dark']) .topbar.topbar-compact {
+  background: rgb(27 41 34 / 96%);
+}
+:host-context([data-theme='dark']) .avatar {
+  background: #0b3b24;
+  color: #fffdf8;
+}
+:host-context([data-theme='dark']) .theme-control select,
+:host-context([data-theme='dark']) .language-control select {
+  appearance: auto;
+  background-image: none;
+  padding-right: 10px;
+}
+:host-context([data-theme='dark']) .auth-card,
+:host-context([data-theme='dark']) .auth-brand,
+:host-context([data-theme='dark']) .welcome-copy h1,
+:host-context([data-theme='dark']) .auth-heading h2,
+:host-context([data-theme='dark']) .auth-card label,
+:host-context([data-theme='dark']) .preview-copy h2 {
+  color: #fffdf8;
+}
+:host-context([data-theme='dark']) .auth-card input,
+:host-context([data-theme='dark']) .auth-card .password-input button,
+:host-context([data-theme='dark']) .preview-next,
+:host-context([data-theme='dark']) .preview-playback,
+:host-context([data-theme='dark']) .auth-language .language-control {
+  color: #fffdf8;
+}
+:host-context([data-theme='dark']) .status-pill[data-status='acknowledged'] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+:host-context([data-theme='dark']) .skeleton-line {
+  background-image: linear-gradient(90deg, #26382d 25%, #354b3c 50%, #26382d 75%);
+}
+:host-context([data-theme='dark']) .notification-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+@media (max-width: 760px) {
+  .topbar .theme-control span { display: none; }
+  .topbar .theme-control select { min-height: 44px; max-width: 110px; }
+}
+:host-context([data-theme='dark']) input:focus,
+:host-context([data-theme='dark']) select:focus,
+:host-context([data-theme='dark']) textarea:focus {
+  background-color: var(--surface);
+}
+:host-context([data-theme='dark']) .auth-card input:focus {
+  background-color: #123522;
+}
+:host-context([data-theme='dark']) .button-primary {
+  background: #ff9868;
+  color: #171a14;
+}
+:host-context([data-theme='dark']) .button-primary:hover:not(:disabled) {
+  background: #ffac85;
+}
+:host-context([data-theme='dark']) .brand-mark {
+  background-color: #0b3b24;
+}
+
+/* On narrow screens, put the sign-in controls before the preview. */
+.mobile-auth-brand { display: none; }
+@media (max-width: 1024px) {
+  .page-shell.page-shell-auth {
+    width: min(560px, calc(100% - 32px));
+    justify-content: flex-start;
+    padding: 24px 0 32px;
+  }
+  .mobile-auth-brand {
+    display: flex;
+    margin: 0 0 16px;
+  }
+  .auth-language {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 16px;
+  }
+  .auth-language .language-control {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .auth-language .language-control select {
+    width: auto;
+    min-height: 40px;
+    padding: 7px 28px 7px 9px;
+    background-position: right 7px center;
+    font-size: 13px;
+  }
+  .welcome-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 28px;
+    padding: 0;
+  }
+  .welcome-grid .auth-card {
+    order: -1;
+    width: 100%;
+    max-width: none;
+    padding: clamp(20px, 5vw, 28px);
+  }
+  .welcome-copy {
+    width: 100%;
+    max-width: none;
+  }
+  .welcome-copy .auth-brand { display: none; }
+  .welcome-copy h1 { font-size: clamp(30px, 6vw, 40px); }
+  .issue-preview { max-width: none; }
+  .preview-scene { height: clamp(150px, 38vw, 210px); }
+}
+@media (max-width: 600px) {
+  .auth-language .language-control select { min-height: 36px; }
+}
+@media (max-width: 1024px) and (pointer: coarse) {
+  .auth-language .language-control select { min-height: 44px; }
+}
+@media (min-width: 1025px) {
+  .welcome-grid .welcome-copy { grid-column: 1; grid-row: 1; }
+  .welcome-grid .auth-card { grid-column: 2; grid-row: 1; }
+}
+
+/* The dashboard tools become a disclosure on narrow screens. */
+.brand-short, .menu-toggle { display: none; }
+@media (max-width: 900px) {
+  .topbar {
+    flex-wrap: nowrap;
+    min-height: 60px;
+    padding: 8px clamp(14px, 3vw, 24px);
+    gap: 12px;
+  }
+  .topbar.topbar-compact { min-height: 54px; }
+  .topbar .brand { gap: 9px; flex-shrink: 0; }
+  .topbar .brand-mark { width: 36px; height: 36px; flex-basis: 36px; }
+  .topbar .brand-full { display: none; }
+  .topbar .brand-short { display: inline; font-size: 18px; letter-spacing: .02em; }
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .menu-toggle svg { width: 20px; height: 20px; }
+  .topbar .account-bar {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: clamp(14px, 3vw, 24px);
+    width: min(320px, calc(100vw - 28px));
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow-auth);
+  }
+  .topbar .account-bar.menu-open {
+    display: grid;
+    gap: 12px;
+  }
+  .topbar .account-bar .account-identity { display: flex; padding: 6px; }
+  .topbar .account-bar .account-copy { display: flex; }
+  .topbar .account-bar .account-copy strong { max-width: none; font-size: 14px; }
+  .topbar .account-bar .role-chip { font-size: 12px; }
+  .topbar .account-bar .language-control { display: grid; grid-template-columns: 1fr auto; }
+  .topbar .account-bar .language-control span { display: inline; }
+  .topbar .account-bar .language-control select { min-height: 44px; max-width: none; }
+  .topbar .account-bar .button { min-height: 44px; }
+}
+.photo-location-controls, .photo-location-review { display: grid; justify-items: start; gap: 8px; min-width: 0; }
+.photo-location-controls .helper-copy, .photo-location-review p { margin: 0; }
+.photo-location-review { padding: 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-tint); }
+.account-settings { width: min(520px, 100%); margin: 0 auto; }
+.footer-information { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-start; }
+.footer-information details { max-width: 480px; }
+.footer-information summary { cursor: pointer; font-weight: 600; }
+.footer-information p { line-height: 1.5; }
+.site-footer:has(.footer-information details[open]) { flex-wrap: wrap; }
+.recovery-code { overflow-wrap: anywhere; user-select: all; padding: 12px; background: var(--surface-tint); border-radius: 8px; font-family: ui-monospace, monospace; }
+.queue-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 10px; margin: 16px 0 20px; }
+.queue-summary > div { display: grid; gap: 4px; padding: 12px; background: var(--surface-tint); border-radius: 10px; }
+.queue-summary strong { font-size: 24px; color: var(--ink); }
+.queue-summary span { color: var(--muted); font-size: 13px; }
+
+/* Keep keyboard focus visible on controls in both themes. */
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+button:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

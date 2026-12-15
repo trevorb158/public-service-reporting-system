@@ -352,6 +352,81 @@ public class AuthenticationControllerTest {
             .andExpect(status().isForbidden());
     }
 
+    @Test
+    public void photoLocationRequiresResidentAndCsrf() throws Exception {
+        var bytes = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(3, 2,
+            java.awt.image.BufferedImage.TYPE_INT_RGB), "png", bytes);
+        var photo = new org.springframework.mock.web.MockMultipartFile(
+            "photo", "plain.png", "image/png", bytes.toByteArray());
+        residentService.registerResident("+255711111111", "password123", "Test resident");
+        var session = new MockHttpSession();
+        login(session, "+255711111111");
+        mockMvc.perform(multipart("/api/resident/reports/photo-location").file(photo)
+                .with(user("staff").roles("AUTHORITY_STAFF")).with(validCsrf()))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(multipart("/api/resident/reports/photo-location").file(photo).session(session))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(multipart("/api/resident/reports/photo-location").file(photo)
+                .session(session).with(validCsrf()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.latitude").doesNotExist())
+            .andExpect(jsonPath("$.longitude").doesNotExist());
+    }
+
+    @Test
+    public void passwordChangeRevokesOtherSessions() throws Exception {
+        residentService.registerResident("+255722222222", "password123", "Test resident");
+        var first = new MockHttpSession();
+        var second = new MockHttpSession();
+        login(first, "+255722222222");
+        login(second, "+255722222222");
+        mockMvc.perform(post("/api/auth/password").session(first).with(validCsrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"password123\",\"newPassword\":\"replacement123\"}"))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/auth/me").session(second)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/login").with(validCsrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"+255722222222\",\"password\":\"replacement123\"}"))
+            .andExpect(status().isOk());
+    }
+
+    @Autowired private com.psr.service.AccountSecurityService accountSecurity;
+
+    @Test
+    public void deactivationRevokesStaffSessionsEvenAfterReactivation() throws Exception {
+        var staff = staffService.createStaff("test_security_staff", "password123", "Test officer", 1L);
+        var session = new MockHttpSession();
+        login(session, "test_security_staff");
+        accountSecurity.setStaffActive(staff.getId(), false);
+        accountSecurity.setStaffActive(staff.getId(), true);
+        mockMvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
+        var fresh = new MockHttpSession();
+        login(fresh, "test_security_staff");
+        accountSecurity.setStaffActive(staff.getId(), false);
+        mockMvc.perform(get("/api/auth/me").session(fresh)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void recoveryCodeCanBeUsedOnlyOnce() throws Exception {
+        residentService.registerResident("+255733333333", "password123", "Test resident");
+        var session = new MockHttpSession();
+        login(session, "+255733333333");
+        String response = mockMvc.perform(post("/api/auth/recovery-code").session(session).with(validCsrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"password123\"}"))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String code = objectMapper.readTree(response).get("code").asText();
+        String body = objectMapper.writeValueAsString(java.util.Map.of(
+            "username", "+255733333333", "code", code, "newPassword", "replacement123"));
+        mockMvc.perform(post("/api/auth/recover").with(validCsrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/auth/recover").with(validCsrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
+    }
+
     private void login(MockHttpSession session, String username) throws Exception {
         mockMvc.perform(post("/api/auth/login").session(session).with(validCsrf())
                 .contentType(MediaType.APPLICATION_JSON)

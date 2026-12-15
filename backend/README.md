@@ -92,7 +92,7 @@ The 2026-12-14 clean run passed **56 tests**, including focused image-storage ch
 
 ## Photo uploads
 
-The resident may attach one JPEG or PNG up to 5 MiB. The backend decodes and re-encodes the image, applies EXIF orientation to the pixels, and does not copy the uploaded metadata. It does not read EXIF GPS for incident coordinates. Photo bytes are stored outside the Git repository under `~/.local/share/public-service-reporting-system/photos` by default; `PSR_PHOTO_STORAGE_DIR` can override that location. Only generated keys are stored in the report row. Resident photo reads check report ownership; authority reads check the staff account's current authority. There is no public static file route. The UI permits a retry when the report is saved but the separate photo upload fails.
+The resident may attach one JPEG or PNG up to 10 MiB. The backend decodes and re-encodes the image, applies EXIF orientation to the pixels, and does not copy the uploaded metadata. Residents may explicitly request a read of EXIF GPS and must review and confirm the coordinates before submission. Photo bytes are stored outside the Git repository under `~/.local/share/public-service-reporting-system/photos` by default; `PSR_PHOTO_STORAGE_DIR` can override that location. Only generated keys are stored in the report row. Resident photo reads check report ownership; authority reads check the staff account's current authority. There is no public static file route. The UI permits a retry when the report is saved but the separate photo upload fails.
 
 ## Local superadmin setup
 

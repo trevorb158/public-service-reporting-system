@@ -16,7 +16,7 @@ The local credentials and superadmin provisioning steps are in [backend/README.m
 1. Register a demo resident with a unique Tanzania phone number and sign in.
 2. In **New report**, choose a service category and enter a short title, description, and a nearby landmark.
 3. Request device location or enter coordinates manually. Check the coordinates, confirm they mark the issue, and provide the required sharing consent.
-4. Optionally choose one JPEG or PNG image no larger than 5 MiB. Review its local preview and remove it if it is the wrong image.
+4. Optionally choose one JPEG or PNG image no larger than 10 MiB. Review its local preview and remove it if it is the wrong image.
 5. Submit the report. Open **My reports** and refresh if needed; confirm the report and status-history area appear.
 
 If the report is saved but the photo upload fails, the app should keep the report and offer a photo retry. Do not submit another report just to retry its photo.
